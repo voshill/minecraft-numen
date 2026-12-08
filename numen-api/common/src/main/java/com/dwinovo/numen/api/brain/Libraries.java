@@ -514,6 +514,7 @@ public final class Libraries {
         o.addProperty("description", note.description());
         o.addProperty("type", note.type());
         o.addProperty("day", note.day());
+        o.addProperty("pinned", note.pinned());
         if (full) {
             o.addProperty("content", note.content());
         }

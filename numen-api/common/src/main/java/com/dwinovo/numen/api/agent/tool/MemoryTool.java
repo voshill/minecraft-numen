@@ -27,6 +27,8 @@ public final class MemoryTool implements NumenTool {
     static final String REMEMBER = "remember";
     static final String RECALL = "recall";
     static final String FORGET = "forget";
+    private static java.util.concurrent.Executor main = Runnable::run;
+    public static void completeOn(java.util.concurrent.Executor executor) { main = executor; }
 
     @Override
     public String name() {
@@ -63,6 +65,7 @@ public final class MemoryTool implements NumenTool {
         schema.optionalEnum("type", "remember: owner = the owner's habits and wishes, world = places and things you "
                 + "have seen, lesson = something you tried that did not work. Omit to file it as " + NoteBook.DEFAULT_TYPE
                 + ".", NoteBook.TYPES.toArray(String[]::new));
+        schema.optionalBool("pinned", "remember: pin an explicit long-term player instruction so automatic cleanup cannot forget it.");
         schema.optionalString("content", "remember: a longer body, read back with recall. Omit to keep just the line.");
         schema.optionalInteger("page", "recall: which page of a long body. Omit for the first.", 1, 99);
         return schema.build();
@@ -73,6 +76,7 @@ public final class MemoryTool implements NumenTool {
         JsonObject args = call.args();
         UUID her = call.ctx().entityUuid();
         String command = text(args, "command");
+        var beforeSave = NoteBook.of(her).persisted();
         String result;
         try {
             result = switch (command == null ? "" : command) {
@@ -85,7 +89,11 @@ public final class MemoryTool implements NumenTool {
         } catch (IllegalArgumentException bad) {
             result = ToolOutcome.failure(bad.getMessage());
         }
-        call.complete(result);
+        if (NoteBook.of(her).persisted() != beforeSave) {
+            String saved = result;
+            NoteBook.of(her).persisted().whenComplete((ok, error) -> main.execute(() -> call.complete(error == null
+                    ? saved : ToolOutcome.failure("memory was not saved: " + error.getMessage()))));
+        } else call.complete(result);
     }
 
     /**
@@ -95,10 +103,16 @@ public final class MemoryTool implements NumenTool {
         String description = required(args, "description");
         String type = NoteBook.typeOrDefault(text(args, "type"));
         NoteBook book = NoteBook.of(companion);
-        NoteBook.Note note = book.write(text(args, "name"), description, type, text(args, "content"));
+        JsonElement pinned = args.get("pinned");
+        NoteBook.Note previous = book.read(text(args, "name"));
+        if (previous != null && previous.pinned()) {
+            throw new IllegalArgumentException("players must edit or unpin this pinned note; automatic cleanup cannot replace it");
+        }
+        NoteBook.Note note = book.write(text(args, "name"), description, type, text(args, "content"),
+                pinned == null ? null : pinned.getAsBoolean());
         int count = book.index().size();
         return ToolOutcome.success(count >= NoteBook.SOFT_MAX
-                ? "remembered " + note.name() + " — you now keep " + count + " notes; look for ones to merge or forget"
+                ? "remembered " + note.name() + " — you now keep " + count + " notes; only merge unpinned notes; pinned player instructions must be kept"
                 : "remembered " + note.name() + "; you keep " + count + " notes");
     }
 
@@ -124,6 +138,8 @@ public final class MemoryTool implements NumenTool {
     private static String forget(UUID companion, JsonObject args) {
         String name = required(args, "name");
         NoteBook book = NoteBook.of(companion);
+        NoteBook.Note note = book.read(name);
+        if (note != null && note.pinned()) return ToolOutcome.failure("pinned note: ask a player to delete or unpin it");
         return book.forget(name) ? ToolOutcome.success("forgot " + name) : missing(book, name);
     }
 

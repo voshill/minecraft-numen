@@ -38,6 +38,23 @@ class NoteBookTest {
     }
 
     @Test
+    void handEditedMarkdownIsNotOverwrittenAndReloadChangesTheIndex() throws Exception {
+        NoteBook book = NoteBook.of(SHE);
+        book.write("rules", "original", "owner", "body", true);
+        book.persisted().join();
+        Path file = tmp.resolve(SHE.toString()).resolve("rules.md");
+        String changed = Files.readString(file).replace("description: original", "description: player edit");
+        Files.writeString(file, changed);
+        book.write("rules", "bot edit", "owner", "replacement");
+        assertThrows(java.util.concurrent.CompletionException.class, () -> book.persisted().join());
+        assertEquals(changed, Files.readString(file));
+        book.reload().join();
+        assertEquals("player edit", book.read("rules").description());
+        assertTrue(book.read("rules").pinned());
+        assertTrue(book.formatXml().contains("[pinned] player edit"));
+    }
+
+    @Test
     void aNoteSurvivesAndItsDescriptionIsTheIndexLine() {
         NoteBook book = NoteBook.of(SHE);
         book.write("main-base", "主基地 -340,68,120,门朝东", "world",

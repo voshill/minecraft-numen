@@ -57,6 +57,7 @@ public final class ServerBrains {
         SkinCache skins = new SkinCache(homes.server());
         migrateHost(server, homes, registry, skins);
         // 她的札记在世界里她的家下;模块与技能是主人那一份库(内置加我的)
+        com.dwinovo.numen.api.agent.tool.MemoryTool.completeOn(server::execute);
         NoteBook.init(uuid -> {
             Home home = homes.companion(uuid);
             return new Home(home.dir().resolve("memory"), home.io());
@@ -107,6 +108,9 @@ public final class ServerBrains {
     static void reload(MinecraftServer server) {
         LibraryHub.of(server).reloadAll();
         ModelServices.of(server).reload();
+        com.dwinovo.numen.api.platform.PathingPolicy.farmlandFragile.accept(
+                !ModelServices.of(server).settings().farmlandWalkable());
+        NoteBook.reloadAll();
         McpClients.of(server).reconcileAll();
         Constants.LOG.info("[numen] 库与钥匙串已从磁盘重新读");
     }

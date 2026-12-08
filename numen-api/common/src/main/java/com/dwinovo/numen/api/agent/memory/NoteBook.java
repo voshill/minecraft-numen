@@ -62,7 +62,11 @@ public final class NoteBook {
     private static final String UNNAMED = "note-";
 
     /** 一条记忆。{@code description} 是索引里那一行,{@code content} 要 recall 才读得到。 */
-    public record Note(String name, String description, String type, int day, String content) {}
+    public record Note(String name, String description, String type, int day, String content, boolean pinned) {
+        public Note(String name, String description, String type, int day, String content) {
+            this(name, description, type, day, content, false);
+        }
+    }
 
     /** 每只同伴的记忆目录;由客户端注入,见 {@link #init}。 */
     private static Function<UUID, Home> homes;
@@ -80,12 +84,71 @@ public final class NoteBook {
     private final Io io;
     /**
      * 全部札记(按名字)。第一次要用时从目录读进来,之后读写都在这里——写落盘是异步的(车道),读不能指望文件已经更新;
-     * 所以进程运行期间目录里被人手改的文件要到下次启动才读到。
+     * 手改文件后调用 reload 重读,与已经排队的写在同一车道上排序。
      */
     private java.util.Map<String, Note> notes;
 
     /** 写一次加一;注入那侧靠它判断"变过没有",不必比对正文。 */
     private int revision;
+    /** 已经读过/成功写过的文件内容,用来发现外部编辑,不覆盖管理员尚未重载的改动。 */
+    private final java.util.Map<String, String> disk = new java.util.HashMap<>();
+    private java.util.concurrent.CompletableFuture<Void> persisted = java.util.concurrent.CompletableFuture.completedFuture(null);
+
+    /** 最后一次修改的落盘回执;工具等它成功之后才能告诉玩家记住了。 */
+    public synchronized java.util.concurrent.CompletableFuture<Void> persisted() { return persisted; }
+
+    /** 排在既有写操作之后重读,不要求重启,下一轮重新注入索引。 */
+    public synchronized java.util.concurrent.CompletableFuture<Void> reload() {
+        var result = new java.util.concurrent.CompletableFuture<Void>();
+        io.executor().execute(() -> {
+            try {
+                synchronized (this) {
+                    notes = null;
+                    disk.clear();
+                    notes();
+                    revision++;
+                }
+                result.complete(null);
+            } catch (RuntimeException e) { result.completeExceptionally(e); }
+        });
+        return result;
+    }
+
+    public static void reloadAll() {
+        OPEN.values().forEach(book -> book.reload().exceptionally(error -> {
+            Constants.LOG.warn("[numen-memory] 重载失败", error);
+            return null;
+        }));
+    }
+
+    private void persist(String name, Note before, Note after, String text) {
+        Path file = dir.resolve(name + ".md");
+        var result = new java.util.concurrent.CompletableFuture<Void>();
+        persisted = result;
+        io.executor().execute(() -> {
+            try {
+                synchronized (this) {
+                    String actual = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
+                    if (!java.util.Objects.equals(actual, disk.get(name))) {
+                        throw new StoreException("memory changed on disk: " + name + "; reload before editing");
+                    }
+                    if (text == null) Files.deleteIfExists(file);
+                    else Atomic.write(file, text);
+                    if (text == null) disk.remove(name); else disk.put(name, text);
+                }
+                result.complete(null);
+            } catch (IOException | RuntimeException failure) {
+                synchronized (this) {
+                    if (notes.get(name) == after) {
+                        if (before == null) notes.remove(name); else notes.put(name, before);
+                        revision++;
+                    }
+                }
+                result.completeExceptionally(failure);
+                io.onError().accept(new StoreException("memory not saved: " + name, failure));
+            }
+        });
+    }
 
     private NoteBook(Home home) {
         this.dir = home.dir();
@@ -129,9 +192,11 @@ public final class NoteBook {
                         if (!p.getFileName().toString().endsWith(".md")) {
                             continue;   // 别人放进来的东西,不碰
                         }
-                        Note n = parse(p);
+                        String raw = Files.readString(p, StandardCharsets.UTF_8);
+                        Note n = parse(p, raw);
                         if (n != null) {
                             notes.put(n.name(), n);
+                            disk.put(n.name(), raw);
                         }
                     }
                 } catch (IOException e) {
@@ -161,7 +226,7 @@ public final class NoteBook {
         sb.append("<memory count=\"").append(notes.size()).append('/').append(SOFT_MAX).append("\">\n");
         for (Note n : notes) {
             sb.append(n.name()).append(" | D").append(n.day()).append(' ').append(n.type())
-                    .append(" | ").append(n.description()).append('\n');
+                    .append(" | ").append(n.pinned() ? "[pinned] " : "").append(n.description()).append('\n');
         }
         sb.append("</memory>");
         return sb.toString();
@@ -196,6 +261,10 @@ public final class NoteBook {
      * @return 落盘后的这一条
      */
     public synchronized Note write(String name, String description, String type, String content) {
+        return write(name, description, type, content, null);
+    }
+
+    public synchronized Note write(String name, String description, String type, String content, Boolean pinned) {
         String slug = name == null ? freeName() : slug(name);
         if (slug.isEmpty()) {
             throw new IllegalArgumentException("name must contain letters or digits");
@@ -205,13 +274,12 @@ public final class NoteBook {
         }
         // 索引行按定义就是一行:她写成多行的话,换行会把 frontmatter 截断,整条记忆就读不回来了。
         String line = description.strip().replaceAll("\\s*\\R\\s*", " ");
-        Note note = new Note(slug, line, type, today.getAsInt(),
-                content == null ? "" : content.strip());
-        notes().put(slug, note);
+        Note before = notes().get(slug);
+        Note note = new Note(slug, line, type, today.getAsInt(), content == null ? "" : content.strip(),
+                pinned == null ? before != null && before.pinned() : pinned);
+        notes.put(slug, note);
         revision++;
-        Path file = dir.resolve(slug + ".md");
-        String text = render(note);
-        io.write(() -> Atomic.write(file, text));
+        persist(slug, before, note, render(note));
         return note;
     }
 
@@ -227,18 +295,11 @@ public final class NoteBook {
     /** 忘掉一条;没有这条返回 false。 */
     public synchronized boolean forget(String name) {
         String slug = slug(name);
-        if (slug.isEmpty() || notes().remove(slug) == null) {
-            return false;
-        }
+        Note before = notes().get(slug);
+        if (slug.isEmpty() || before == null) return false;
+        notes.remove(slug);
         revision++;
-        Path file = dir.resolve(slug + ".md");
-        io.write(() -> {
-            try {
-                Files.deleteIfExists(file);
-            } catch (IOException e) {
-                throw new StoreException("删不掉 " + file + ": " + e, e);
-            }
-        });
+        persist(slug, before, null, null);
         return true;
     }
 
@@ -250,17 +311,17 @@ public final class NoteBook {
                 + "description: " + n.description() + "\n"
                 + "type: " + n.type() + "\n"
                 + "day: " + n.day() + "\n"
+                + "pinned: " + n.pinned() + "\n"
                 + "---\n\n"
                 + n.content() + "\n";
     }
 
     /** 读一个文件;缺 description 的读不出索引行,跳过并说清楚是哪个文件。 */
-    private static Note parse(Path p) {
+    private static Note parse(Path p, String raw) {
         String stem = p.getFileName().toString();
         stem = stem.substring(0, stem.length() - ".md".length());
         try {
-            SkillMarkdown.Parsed parsed = SkillMarkdown.parse(
-                    Files.readString(p, StandardCharsets.UTF_8));
+            SkillMarkdown.Parsed parsed = SkillMarkdown.parse(raw);
             String description = parsed.frontmatter().get("description");
             if (description == null || description.isBlank()) {
                 Constants.LOG.warn("[numen-memory] {} 没有 description:,不进索引", p);
@@ -273,8 +334,9 @@ public final class NoteBook {
             } catch (NumberFormatException notANumber) {
                 // 手改过的文件:天数读不出就当第 0 天,排到最后,不影响她读到内容
             }
-            return new Note(stem, description.strip(), type, day, parsed.content().strip());
-        } catch (IOException e) {
+            return new Note(stem, description.strip(), type, day, parsed.content().strip(),
+                    Boolean.parseBoolean(parsed.frontmatter().getOrDefault("pinned", "false")));
+        } catch (IllegalArgumentException e) {
             Constants.LOG.warn("[numen-memory] 读不了 {}: {}", p, e.toString());
             return null;
         }

@@ -144,6 +144,9 @@ public final class NumenPrompts {
             context — one line per note; the memory tool keeps them, and its recall reads a note's body.
             - Remember a note when you learn something worth having later: how the owner likes to
               play, where a place is, a route that did not work.
+            - When a player explicitly asks you to remember something, call memory remember and wait
+              for its successful result before claiming it is saved. Pin durable instructions with pinned=true.
+              Keep pinned notes during cleanup; they are maintained by players, not disposable summaries.
             - Don't note what you can look at — numen.scan.blocks already shows you the block at your
               feet.
             - Don't note rules — "don't break my house" is a permission the owner sets, not a note

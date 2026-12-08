@@ -40,6 +40,15 @@ class MemoryToolTest {
     }
 
     @Test
+    void automaticCleanupCannotReplaceOrForgetPinnedPlayerInstructions() {
+        call("{\"command\":\"remember\",\"name\":\"pinned-rule\",\"description\":\"keep base\",\"pinned\":true}");
+        assertFalse(call("{\"command\":\"forget\",\"name\":\"pinned-rule\"}").get("success").getAsBoolean());
+        assertFalse(call("{\"command\":\"remember\",\"name\":\"pinned-rule\",\"description\":\"overwrite\"}").get("success").getAsBoolean());
+        assertEquals("keep base", NoteBook.of(HER).read("pinned-rule").description());
+        NoteBook.of(HER).forget("pinned-rule");
+    }
+
+    @Test
     void aNoteIsRememberedRecalledAndForgotten() {
         JsonObject wrote = call("{\"command\": \"remember\", \"name\": \"main-base\", \"description\": "
                 + "\"main base -340,68,120\", \"content\": \"door faces east\"}");
