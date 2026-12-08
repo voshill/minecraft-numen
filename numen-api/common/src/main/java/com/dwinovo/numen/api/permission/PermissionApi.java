@@ -59,7 +59,19 @@ public final class PermissionApi {
     @SeeAlso({"numen.permission.deny", "numen.permission.ask", "numen.permission.allow", "numen.permission.remove"})
     public static Rules rules(ServerCall call) {
         NumenPlayer her = call.her();
-        return rules(RuleBook.of(storeOf(her), PermissionConfig.of(her.level().getServer()).hardRules()));
+        Rules result = rules(RuleBook.of(storeOf(her), PermissionConfig.of(her.level().getServer()).hardRules()));
+        if (!Permission.sharedWorld(her)) return result;
+        List<String> yours = new ArrayList<>(sharedRows(result.yours()));
+        for (String verb : List.of("break", "place", "use_block", "take")) yours.add("allow " + verb + "(*)");
+        return new Rules(sharedRows(result.hard()), yours, sharedRows(result.factory()));
+    }
+
+    private static List<String> sharedRows(List<String> rows) {
+        return rows.stream().flatMap(row -> {
+            String[] words = row.split(NOTE_MARK, 2)[0].split(" ", 2);
+            return Layers.nonBlock(List.of(Groups.parse(words[1]))).stream()
+                    .map(rule -> words[0] + " " + rule);
+        }).toList();
     }
 
     /** 一本规则书写成她读的三张表:硬规则、主人的(带谁写的、命中几次)、出厂的。 */

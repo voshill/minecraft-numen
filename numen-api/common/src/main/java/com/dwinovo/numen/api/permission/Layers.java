@@ -26,6 +26,26 @@ public final class Layers {
         return new Policy(mode, hard, List.of(owner, factory));
     }
 
+    /** 公共协作服的方块与容器不区分玩家归属;实体、攻击和指令仍按原有规则。 */
+    public static Policy sharedWorld(Mode mode, List<Rule> hard, RuleSet owner, RuleSet factory) {
+        List<Rule> allows = java.util.stream.Stream.concat(
+                java.util.stream.Stream.of("break(*)", "place(*)", "use_block(*)", "take(*)").map(Groups::parse),
+                owner.allow().stream()).toList();
+        return policy(mode, nonBlock(hard),
+                new RuleSet(nonBlock(owner.deny()),
+                        nonBlock(owner.ask()), allows), new RuleSet(nonBlock(factory.deny()), nonBlock(factory.ask()), factory.allow()));
+    }
+
+    static List<Rule> nonBlock(List<Rule> rules) {
+        return rules.stream().flatMap(rule -> {
+            if (rule.verb() != null) return rule.verb().atBlock()
+                    ? java.util.stream.Stream.<Rule>empty() : java.util.stream.Stream.of(rule);
+            return java.util.Arrays.stream(com.dwinovo.numen.permission.Verb.values())
+                    .filter(verb -> !verb.atBlock())
+                    .map(rule::forVerb);
+        }).toList();
+    }
+
     /** {@link Verdict#layer} 对应的名字:{@code hard}、{@code owner}、{@code factory}。 */
     public static String name(int layer) {
         return switch (layer) {

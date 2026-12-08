@@ -99,6 +99,12 @@ public final class Rule {
         return verb;
     }
 
+    /** 把通配动词限定为一个动作,保持已经解析好的条件与主体,不把条件当另一种语法重新解析。 */
+    public Rule forVerb(Verb next) {
+        if (next == null || (verb != null && verb != next)) throw new IllegalArgumentException("not a matching verb");
+        return new Rule(next, cond, companion);
+    }
+
     /** 规则限定的那一只同伴的名字;主人名下的每一只为 null。 */
     public String companion() {
         return companion;

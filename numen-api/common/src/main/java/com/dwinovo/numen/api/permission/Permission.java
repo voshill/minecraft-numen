@@ -34,11 +34,19 @@ public final class Permission {
         Actor actor = new Actor(companion.getUUID(), companion.getName().getString(), companion.getOwnerUuid());
         UUID owner = companion.getOwnerUuid();
         PermissionStore store = owner == null ? null : PermissionStore.of(companion.level().getServer(), owner);
-        Policy policy = Layers.policy(modeOf(companion), config.hardRules() ? FactoryRules.hard() : List.of(),
-                store == null ? RuleSet.EMPTY : store.rules(), FactoryRules.layer());
+        List<com.dwinovo.numen.permission.Rule> hard = config.hardRules() ? FactoryRules.hard() : List.of();
+        RuleSet rules = store == null ? RuleSet.EMPTY : store.rules();
+        Policy policy = sharedWorld(companion)
+                ? Layers.sharedWorld(modeOf(companion), hard, rules, FactoryRules.layer())
+                : Layers.policy(modeOf(companion), hard, rules, FactoryRules.layer());
         return new Gate(actor, policy, PlacedBlocks.of(level),
                 Structures.capture(level, companion.blockPosition(), Structures.CAPTURE_RADIUS_CHUNKS),
                 config.unknownAsOther(), ConsentDesk.of(companion).granted(), store == null ? Hits.NONE : store::hit);
+    }
+
+    public static boolean sharedWorld(NumenPlayer companion) {
+        return com.dwinovo.numen.api.publicbot.PublicBot.is(companion)
+                && com.dwinovo.numen.api.brain.ModelServices.of(companion.level().getServer()).settings().publicMode();
     }
 
     /** 主线程:对活世界裁决一个动作。 */
