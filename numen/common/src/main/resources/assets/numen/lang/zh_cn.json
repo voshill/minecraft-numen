@@ -47,7 +47,7 @@
   "numen.notice.public_none": "还没有公共 AI,管理员可用 /zbot setup 创建",
   "numen.notice.public_away": "%s:不在世界里",
   "numen.notice.public_here": "%s:%s",
-  "numen.notice.public_stopped": "已让公共 AI 停下",
+  "numen.notice.public_interrupted": "%s 打断了 %s%s:手头的活和排着的消息都清掉了,直接在公屏说话就能派新活",
   "numen.notice.public_removed": "公共 AI 已删除,/zbot setup 会建一个新的",
   "numen.notice.public_asked": "已交给她",
   "numen.public.status.away": "不在世界里",

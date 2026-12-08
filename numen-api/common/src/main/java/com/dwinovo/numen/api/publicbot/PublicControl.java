@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -119,13 +120,48 @@ public final class PublicControl {
         server.sendSystemMessage(line);
     }
 
-    /** 让她停下:管理员用。 */
-    public static boolean stop(MinecraftServer server) {
+    /**
+     * 管理员用 {@code /zbot stop [理由]} 打断她:停下手头的事、清掉排着的消息,把"谁为什么"记进她的历史,
+     * 然后立刻解开停止键留下的停牌。
+     *
+     * <p>打断不是关机:再在公屏上说一句就派新活。理由随 {@code server_message} 交给她,免得她原样重跑。
+     */
+    public static boolean stop(MinecraftServer server, String who, String reason) {
         NumenPlayer body = PublicBot.body(server);
         if (body == null) {
             return false;
         }
-        CompanionLoops.get(body.getUUID()).ifPresent(CompanionLoop::abort);
+        java.util.Optional<CompanionLoop> brain = CompanionLoops.get(body.getUUID());
+        if (brain.isEmpty()) {
+            return false;
+        }
+        CompanionLoop loop = brain.get();
+        loop.abort();
+        int dropped = loop.inbox()
+                .takeEntries(System.currentTimeMillis(), server.overworld().getOverworldClockTime()).size();
+        PublicStatus.clear();
+
+        String why = reason == null || reason.isBlank() ? "" : "(" + reason.strip() + ")";
+        Map<String, String> attrs = new LinkedHashMap<>();
+        attrs.put("by", who);
+        com.dwinovo.numen.api.event.NumenEvents.emit(body, "server_message", attrs,
+                who + " 用 /zbot stop 打断了你" + why + ":刚才的 Lua 脚本、身体任务和还没处理的消息都已清掉。"
+                        + "不要原样重跑刚才的脚本,也不要自己接着做被打断的事,除非有人明确让你继续;"
+                        + "先想想刚才的做法哪里不对(例如死循环、反复做同一件事、动作太重让服务器卡顿),"
+                        + "按玩家新的指示来。",
+                false);
+        loop.ownerSpoke();
+
+        String name = body.getName().getString();
+        Component line = Component.translatable(
+                com.dwinovo.numen.api.data.ModLanguageData.Keys.NOTICE_PUBLIC_INTERRUPTED, who, name, why);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!(p instanceof NumenPlayer)) {
+                p.sendSystemMessage(line);
+            }
+        }
+        com.dwinovo.numen.api.Constants.LOG.info("[numen-public] {} 打断了 {}{},丢弃 {} 条待处理消息",
+                who, name, why, dropped);
         return true;
     }
 }

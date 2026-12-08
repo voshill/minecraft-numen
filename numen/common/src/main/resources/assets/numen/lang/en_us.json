@@ -47,7 +47,7 @@
   "numen.notice.public_none": "No shared AI yet; an admin can run /zbot setup",
   "numen.notice.public_away": "%s: not in the world",
   "numen.notice.public_here": "%s: %s",
-  "numen.notice.public_stopped": "Stopped the shared AI",
+  "numen.notice.public_interrupted": "%s stopped %s%s: the work in hand and the queued messages were cleared; just talk on the public chat to give new orders",
   "numen.notice.public_removed": "Shared AI removed; /zbot setup creates a new one",
   "numen.notice.public_asked": "Handed to the shared AI",
   "numen.public.status.away": "not in the world",

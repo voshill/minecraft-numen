@@ -519,7 +519,8 @@ public final class ModLanguageData {
         public static final String NOTICE_PUBLIC_NONE = "numen.notice.public_none";
         public static final String NOTICE_PUBLIC_AWAY = "numen.notice.public_away";
         public static final String NOTICE_PUBLIC_HERE = "numen.notice.public_here";
-        public static final String NOTICE_PUBLIC_STOPPED = "numen.notice.public_stopped";
+        /** 管理员 /zbot stop [理由] 打断了她:谁、为什么。参数:打断的人、她的名字、理由(带括号或空串)。 */
+        public static final String NOTICE_PUBLIC_INTERRUPTED = "numen.notice.public_interrupted";
         public static final String NOTICE_PUBLIC_REMOVED = "numen.notice.public_removed";
         public static final String NOTICE_PUBLIC_ASKED = "numen.notice.public_asked";
         public static final String NOTICE_PUBLIC_SETUP_FAILED = "numen.notice.public_setup_failed";

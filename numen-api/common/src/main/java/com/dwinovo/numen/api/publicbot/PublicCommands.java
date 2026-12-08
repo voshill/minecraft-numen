@@ -36,7 +36,10 @@ public final class PublicCommands {
         com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
                 Commands.literal("setup").requires(PublicCommands::admin).executes(PublicCommands::setup));
         com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
-                Commands.literal("stop").requires(PublicCommands::admin).executes(PublicCommands::stop));
+                Commands.literal("stop").requires(PublicCommands::admin)
+                        .executes(ctx -> stop(ctx, ""))
+                        .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                .executes(ctx -> stop(ctx, StringArgumentType.getString(ctx, "reason")))));
         com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
                 Commands.literal("remove").requires(PublicCommands::admin).executes(PublicCommands::remove));
         com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
@@ -95,15 +98,13 @@ public final class PublicCommands {
         return 1;
     }
 
-    private static int stop(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx) {
+    private static int stop(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, String reason) {
         CommandSourceStack src = ctx.getSource();
-        if (!PublicControl.stop(src.getServer())) {
+        if (!PublicControl.stop(src.getServer(), src.getTextName(), reason)) {
             src.sendFailure(Component.translatable(
                     com.dwinovo.numen.api.data.ModLanguageData.Keys.NOTICE_PUBLIC_NONE));
             return 0;
         }
-        src.sendSuccess(() -> Component.translatable(
-                com.dwinovo.numen.api.data.ModLanguageData.Keys.NOTICE_PUBLIC_STOPPED), true);
         return 1;
     }
 
