@@ -22,8 +22,34 @@ public class CommonClass {
         registerTools();
         registerApi();
         wireTaskMachine();
+        wirePublicBot();
         wireRegistrationChanges();
         com.dwinovo.numen.api.brain.ServerBrains.register();
+    }
+
+    /**
+     * 公共模式的发动机身内接线:公屏的话作为一种世界事件交给她,她的身体状态里带上"我是公共的",每具新身体接上面板。
+     *
+     * <p>走宿主那扇门,和引擎自己的任务机器一样:进程一生都在,不进花名册——公共模式是服务器设置,不是插件。
+     */
+    private static void wirePublicBot() {
+        com.dwinovo.numen.api.NumenPlugins.registerHost(numen -> {
+            numen.registerEventType(com.dwinovo.numen.api.publicbot.PublicChat.EVENT, false);
+            // 模型从这一行知道自己是全服共用的:公屏怎么到她、话说到哪、背包谁都能开
+            numen.contributeBodyState(body -> com.dwinovo.numen.api.publicbot.PublicBot.is(body)
+                    ? com.dwinovo.numen.api.publicbot.PublicChat.ROLE : "");
+            // SPAWN 时大脑可能还没建好:下一 tick 再配置(幂等),并让所有人的面板名册里出现它
+            numen.on(com.dwinovo.numen.api.CompanionEvent.SPAWN, body -> {
+                if (!com.dwinovo.numen.api.publicbot.PublicBot.is(body)) {
+                    return;
+                }
+                net.minecraft.server.MinecraftServer server = body.level().getServer();
+                server.execute(() -> {
+                    com.dwinovo.numen.api.publicbot.PublicControl.configure(body);
+                    com.dwinovo.numen.api.publicbot.PublicPanel.refreshAll(server);
+                });
+            });
+        });
     }
 
     /**

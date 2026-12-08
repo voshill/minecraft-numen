@@ -86,6 +86,10 @@ public final class ServerBrains {
         // 旧版为主人离线攒下的事件:一次性倒进她们的收件箱
         LegacyMigration.outbox(legacyOutbox(server.getWorldPath(LevelResource.DATA))).forEach((companion, entries) ->
                 CompanionLoops.get(companion).ifPresent(loop -> loop.push(entries)));
+        // 公共模式:名册与大脑都建好之后,把她放回世界(她的 SPAWN 会在下一 tick 接上面板与状态行)
+        if (services.settings().publicMode()) {
+            com.dwinovo.numen.api.publicbot.PublicControl.restore(server);
+        }
     }
 
     /**
