@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * {@code /numen} 这棵树的形状与观众:玩家的管理指令(权限、征询、drive……)每条都解析到有执行体的节点、参数取得到,
+ * {@code /zbot} 这棵树的形状与观众:玩家的管理指令(权限、征询、drive……)每条都解析到有执行体的节点、参数取得到,
  * 写错的解析不通;整个根只给不是她的来源,她一条都解析不通。执行与鉴权(只认主人)、真服务器发给玩家的指令树,在 GameTest
  * 里钉。
  */
@@ -102,78 +102,78 @@ class NumenCommandsTest {
 
     @Test
     void modeShowsOrSets() {
-        assertEquals("Aria", runs("numen permission mode Aria").get("name").getResult());
-        runs("numen permission mode Aria ask");
-        runs("numen permission mode Aria bypass");
-        runs("numen permission mode Aria observe");
-        assertTrue(fails("numen permission mode Aria chaos"));
+        assertEquals("Aria", runs("zbot permission mode Aria").get("name").getResult());
+        runs("zbot permission mode Aria ask");
+        runs("zbot permission mode Aria bypass");
+        runs("zbot permission mode Aria observe");
+        assertTrue(fails("zbot permission mode Aria chaos"));
     }
 
     @Test
     void rulesListAddRemoveReset() {
-        runs("numen permission rules list");
+        runs("zbot permission rules list");
         assertEquals("break(placed & minecraft:cobblestone)",
-                runs("numen permission rules add allow break(placed & minecraft:cobblestone)").get("rule").getResult());
-        runs("numen permission rules add deny attack(villager)");
-        runs("numen permission rules add ask take(*)");
-        assertEquals(2, runs("numen permission rules remove ask 2").get("row").getResult());
-        runs("numen permission rules reset");
-        assertTrue(fails("numen permission rules add maybe take(*)"), "only deny, ask and allow are tables");
-        assertTrue(fails("numen permission rules remove ask 0"), "rows are numbered from 1");
+                runs("zbot permission rules add allow break(placed & minecraft:cobblestone)").get("rule").getResult());
+        runs("zbot permission rules add deny attack(villager)");
+        runs("zbot permission rules add ask take(*)");
+        assertEquals(2, runs("zbot permission rules remove ask 2").get("row").getResult());
+        runs("zbot permission rules reset");
+        assertTrue(fails("zbot permission rules add maybe take(*)"), "only deny, ask and allow are tables");
+        assertTrue(fails("zbot permission rules remove ask 0"), "rows are numbered from 1");
     }
 
     @Test
     void consentTakesAnIdAndADenyTakesAnOptionalNote() {
-        Map<String, ParsedArgument<CommandSourceStack, ?>> bare = runs("numen consent allow 42");
+        Map<String, ParsedArgument<CommandSourceStack, ?>> bare = runs("zbot consent allow 42");
         assertEquals(42L, bare.get("id").getResult());
-        Map<String, ParsedArgument<CommandSourceStack, ?>> noted = runs("numen consent deny 7 那是我的柱子 别动");
+        Map<String, ParsedArgument<CommandSourceStack, ?>> noted = runs("zbot consent deny 7 那是我的柱子 别动");
         assertEquals("那是我的柱子 别动", noted.get("note").getResult());
-        runs("numen consent remember 9");
-        runs("numen consent deny 9");
-        assertTrue(fails("numen consent allow 42 小心点"), "a note only goes with a deny");
-        assertTrue(fails("numen consent remember 9 小心点"), "a note only goes with a deny");
-        assertTrue(fails("numen consent allow"), "a request id is required");
-        assertTrue(fails("numen consent maybe 3"));
+        runs("zbot consent remember 9");
+        runs("zbot consent deny 9");
+        assertTrue(fails("zbot consent allow 42 小心点"), "a note only goes with a deny");
+        assertTrue(fails("zbot consent remember 9 小心点"), "a note only goes with a deny");
+        assertTrue(fails("zbot consent allow"), "a request id is required");
+        assertTrue(fails("zbot consent maybe 3"));
     }
 
     @Test
     void driveTakesACompanionAndTheRestOfTheLineAsAProgram() {
         assertEquals("numen.mc.run(\"give @s minecraft:diamond 2\")",
-                runs("numen drive Aria numen.mc.run(\"give @s minecraft:diamond 2\")").get("program").getResult());
-        assertTrue(fails("numen drive Aria"), "a program is required");
-        assertTrue(fails("numen drive Aria numen.task.status()", source(null).withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.ALL)), "drive is for ops");
+                runs("zbot drive Aria numen.mc.run(\"give @s minecraft:diamond 2\")").get("program").getResult());
+        assertTrue(fails("zbot drive Aria"), "a program is required");
+        assertTrue(fails("zbot drive Aria numen.task.status()", source(null).withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.ALL)), "drive is for ops");
     }
 
     /** 管理同伴的指令只给玩家:她召唤不了同伴、改不了权限、答不了征询、drive 不了别人。 */
     @Test
     void thePlayersVerbsAreNotHers() {
-        for (String line : new String[]{"numen player summon Aria", "numen permission rules list",
-                "numen consent allow 42", "numen settings", "numen drive Aria numen.task.status()"}) {
+        for (String line : new String[]{"zbot player summon Aria", "zbot permission rules list",
+                "zbot consent allow 42", "zbot settings", "zbot drive Aria numen.task.status()"}) {
             runs(line, console);
             assertTrue(fails(line, her), "she can reach " + line);
         }
-        assertTrue(!dispatcher.getRoot().getChild(NumenCommands.ROOT).canUse(her), "she can use the /numen root");
+        assertTrue(!dispatcher.getRoot().getChild(NumenCommands.ROOT).canUse(her), "she can use the /zbot root");
         assertTrue(!dispatcher.getSmartUsage(dispatcher.getRoot(), her).containsKey(
-                dispatcher.getRoot().getChild(NumenCommands.ROOT)), "her usage lists /numen");
+                dispatcher.getRoot().getChild(NumenCommands.ROOT)), "her usage lists /zbot");
     }
 
     /** 插件挂的一格只在它的句柄开着时在树里:撤回即时生效,不用重建树;撞名的在登记那一刻就抛。 */
     @Test
     void aPluggedVerbIsInTheTreeOnlyWhileItsHandleIsOpen() {
         var handle = NumenCommands.plug(net.minecraft.commands.Commands.literal("gt_live").executes(ctx -> 1));
-        runs("numen gt_live");
+        runs("zbot gt_live");
         assertTrue(!dispatcher.getRoot().getChild(NumenCommands.ROOT).getChildren().isEmpty());
-        assertTrue(fails("numen gt_live", her), "the root is still the players' only");
+        assertTrue(fails("zbot gt_live", her), "the root is still the players' only");
         assertThrows(IllegalStateException.class,
                 () -> NumenCommands.plug(net.minecraft.commands.Commands.literal("gt_live")));
         assertThrows(IllegalStateException.class,
                 () -> NumenCommands.plug(net.minecraft.commands.Commands.literal("permission")));
 
         handle.close();
-        assertTrue(fails("numen gt_live"));
+        assertTrue(fails("zbot gt_live"));
         assertTrue(dispatcher.getRoot().getChild(NumenCommands.ROOT).getChildren().stream()
                 .noneMatch(n -> n.getName().equals("gt_live")));
-        runs("numen permission rules list");
+        runs("zbot permission rules list");
     }
 
     /** 同名的一格挂两次:Brigadier 会悄悄并成一格,留下先来那一格的观众,所以当场抛出。 */

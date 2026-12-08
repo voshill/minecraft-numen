@@ -71,7 +71,7 @@ public interface ExternalHands {
     CompletableFuture<Boolean> hear(UUID companion, String text, Visits.Channel channel);
 
     /**
-     * 主人在游戏之外答了一条征询(外部大脑客户端上的人经 elicitation 答的),和游戏里的答复框、{@code /numen consent}
+     * 主人在游戏之外答了一条征询(外部大脑客户端上的人经 elicitation 答的),和游戏里的答复框、{@code /zbot consent}
      * 同走 {@code ConsentDesk.reply}。{@code note} 只随拒绝。
      */
     CompletableFuture<ConsentDesk.Reply> answer(UUID companion, long id, ConsentAnswer.Decision decision, String note);

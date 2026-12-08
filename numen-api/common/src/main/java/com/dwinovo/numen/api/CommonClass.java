@@ -78,7 +78,7 @@ public class CommonClass {
     }
 
     /**
-     * 登记变了(花名册装上或撤回了一个插件)之后:已经发给玩家的 {@code /numen} 指令树是服务器发的一份拷贝,在服务器线程上重发。
+     * 登记变了(花名册装上或撤回了一个插件)之后:已经发给玩家的 {@code /zbot} 指令树是服务器发的一份拷贝,在服务器线程上重发。
      * 系统提示、帮助与脚本目录每次都从当前的表现算,不用跟着动。
      */
     private static void wireRegistrationChanges() {

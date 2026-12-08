@@ -296,7 +296,7 @@ public final class ProfileFormPanel {
             baseUrlField = addBaseUrlField(x, ry);
             ry += NumenStyle.ROW_PITCH;
         }
-        // 代理按档案走:国内外站点常需不同走线,留空跟随全局(/numen 里设)。
+        // 代理按档案走:国内外站点常需不同走线,留空跟随全局(/zbot 里设)。
         ry = label(x, ry, ModLanguageData.Keys.GUI_PROVIDERS_PROXY);
         TextField proxyField = ui.add(new TextField(draft.proxy, v -> draft.proxy = v)
                 .placeholder(t(ModLanguageData.Keys.GUI_PROVIDERS_PROXY_HINT)));

@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * {@code /numen companion <她> skin} 这一支(挂在 {@link BindingCommands} 的同伴参数下),给没装客户端的玩家直接给她设皮肤:
+ * {@code /zbot companion <她> skin} 这一支(挂在 {@link BindingCommands} 的同伴参数下),给没装客户端的玩家直接给她设皮肤:
  * <ul>
  *   <li>{@code skin player <正版名>}:借这个正版玩家的皮肤;</li>
  *   <li>{@code skin url <网址>}:服务端去取这个网址的图;</li>

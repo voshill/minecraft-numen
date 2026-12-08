@@ -23,7 +23,7 @@ import static com.dwinovo.numen.gametest.ClientlessGameTests.isKey;
 import static com.dwinovo.numen.gametest.ClientlessGameTests.run;
 
 /**
- * 没装客户端的主人用命令操作会话、在聊天栏里跟会话说话:{@code /numen group …} 与 {@code /numen chat …}。主人是
+ * 没装客户端的主人用命令操作会话、在聊天栏里跟会话说话:{@code /zbot group …} 与 {@code /zbot chat …}。主人是
  * {@link GameTestKit#presentVanillaPlayer}(原版客户端的样子),聊天栏里打字走真的聊天包入口。
  */
 public class ConversationCommandGameTests {
@@ -57,24 +57,24 @@ public class ConversationCommandGameTests {
         Conversations rooms = Conversations.of(helper.getLevel().getServer(), pair.owner().getUUID());
         List<Component> heard = new ArrayList<>();
 
-        run(pair.owner(), "numen group invite gametest_ga gametest_gb", heard);
+        run(pair.owner(), "zbot group invite gametest_ga gametest_gb", heard);
         Checks.assertTrue(helper, rooms.list().size() == 1 && rooms.list().get(0).members()
                         .equals(List.of(pair.a().companion.getUUID(), pair.b().companion.getUUID())),
                 "inviting her into a conversation did not make the group: " + rooms.list() + " " + heard);
         Conversation group = rooms.list().get(0);
 
-        run(pair.owner(), "numen group rename " + group.id() + " 茶话会", heard);
+        run(pair.owner(), "zbot group rename " + group.id() + " 茶话会", heard);
         Checks.assertTrue(helper, "茶话会".equals(rooms.get(group.id()).name()), "the group was not renamed: " + rooms.list());
 
-        run(pair.owner(), "numen group remove \"茶话会\" gametest_gb", heard);
+        run(pair.owner(), "zbot group remove \"茶话会\" gametest_gb", heard);
         Checks.assertTrue(helper, rooms.get(group.id()).members().equals(List.of(pair.a().companion.getUUID())),
                 "removing her did not take her out: " + rooms.list());
 
-        run(pair.owner(), "numen group dissolve \"茶话会\"", heard);
+        run(pair.owner(), "zbot group dissolve \"茶话会\"", heard);
         Checks.assertTrue(helper, rooms.get(group.id()) == null, "the group was not dissolved: " + rooms.list());
 
         heard.clear();
-        run(pair.owner(), "numen group dissolve \"没有这个会话\"", heard);
+        run(pair.owner(), "zbot group dissolve \"没有这个会话\"", heard);
         Checks.assertTrue(helper, heard.size() == 1 && isKey(heard.get(0), Keys.COMMAND_GROUP_NO_CONVERSATION),
                 "a name that is no conversation was not said so: " + heard);
         pair.close();
@@ -98,12 +98,12 @@ public class ConversationCommandGameTests {
         Conversations rooms = Conversations.of(helper.getLevel().getServer(), pair.owner().getUUID());
         List<Component> heard = new ArrayList<>();
         pair.a().mind.say("来了");
-        run(pair.owner(), "numen group invite gametest_ca gametest_cb", heard);
+        run(pair.owner(), "zbot group invite gametest_ca gametest_cb", heard);
         Conversation group = rooms.list().get(0);
-        run(pair.owner(), "numen group rename " + group.id() + " 茶话会", heard);
+        run(pair.owner(), "zbot group rename " + group.id() + " 茶话会", heard);
         GameTestKit.completions(pair.owner());
 
-        run(pair.owner(), "numen chat \"茶话会\"", heard);
+        run(pair.owner(), "zbot chat \"茶话会\"", heard);
         var set = GameTestKit.completions(pair.owner());
         Checks.assertTrue(helper, set.size() == 1 && set.get(0).entries().equals(List.of("@gametest_ca", "@gametest_cb")),
                 "the @ completions are not the members' names: " + set);
@@ -121,12 +121,12 @@ public class ConversationCommandGameTests {
             Checks.assertTrue(helper, seen.stream().anyMatch(l -> l.text().getString().equals("[茶话会] <gametest_ca> 来了")),
                     "her answer did not come back under the conversation's name: " + seen);
 
-            run(pair.owner(), "numen group remove \"茶话会\" gametest_cb", heard);
+            run(pair.owner(), "zbot group remove \"茶话会\" gametest_cb", heard);
             var changed = GameTestKit.completions(pair.owner());
             Checks.assertTrue(helper, changed.size() == 1 && changed.get(0).entries().equals(List.of("@gametest_ca")),
                     "the completions did not follow the members: " + changed);
 
-            run(pair.owner(), "numen chat", heard);
+            run(pair.owner(), "zbot chat", heard);
             Checks.assertTrue(helper, GameTestKit.completions(pair.owner()).get(0).entries().isEmpty(),
                     "leaving the conversation left its completions behind");
             typeInChatBar(pair.owner(), "大家好");
@@ -140,7 +140,7 @@ public class ConversationCommandGameTests {
         });
     }
 
-    /** {@code /numen chat <会话> <话>} 只对会话说这一句,聊天栏不切进去。 */
+    /** {@code /zbot chat <会话> <话>} 只对会话说这一句,聊天栏不切进去。 */
     @GameTest(template = "floor16", timeoutTicks = 200, batch = "numen_clientless")
     public static void one_line_to_a_conversation_does_not_route_the_chat_bar(GameTestHelper helper) throws Exception {
         Pair pair = Pair.of(helper, "gametest_sayer", "gametest_sa", "gametest_sb");
@@ -148,7 +148,7 @@ public class ConversationCommandGameTests {
         List<Component> heard = new ArrayList<>();
         pair.b().mind.say("听到了");
 
-        run(pair.owner(), "numen chat gametest_sb @gametest_sb 你在吗", heard);
+        run(pair.owner(), "zbot chat gametest_sb @gametest_sb 你在吗", heard);
 
         Checks.assertTrue(helper, com.dwinovo.numen.api.brain.ChatRoutes.routeOf(pair.owner().getUUID()) == null,
                 "a one-off line routed his chat bar");

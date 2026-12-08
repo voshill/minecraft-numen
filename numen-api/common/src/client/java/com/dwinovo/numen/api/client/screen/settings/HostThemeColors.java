@@ -6,7 +6,7 @@ import com.dwinovo.numen.api.client.ui.NumenTheme;
 /**
  * 宿主主题 → NumenUI 令牌的桥。内嵌进 G 面板的 NumenUI 组件必须穿宿主的
  * 皮肤(纸面底、金色 CTA、主题化正文色),否则就是客厅里的异色地砖;
- * 独立新式屏幕(如 /numen 设置)才用 NumenTheme 自带配色。
+ * 独立新式屏幕(如 /zbot 设置)才用 NumenTheme 自带配色。
  * 按主题实例记忆化——渲染帧内零分配的纪律不破。
  */
 public final class HostThemeColors {

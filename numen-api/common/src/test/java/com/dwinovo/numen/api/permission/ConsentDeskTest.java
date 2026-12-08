@@ -130,11 +130,11 @@ class ConsentDeskTest {
 
     @Test
     void aRuleEditCanBeAllowedButNeverRemembered() {
-        ConsentItem edit = ConsentItem.ruleEdit("numen permission rules add allow break(owner)", "");
+        ConsentItem edit = ConsentItem.ruleEdit("zbot permission rules add allow break(owner)", "");
         assertNull(edit.remember(), "她不能给自己发许可:改规则的征询没有可记住的行");
-        assertEquals("/numen permission rules add allow break(owner)", edit.name().getString());
-        assertEquals("/numen permission rules remove deny 2  (break(owner))",
-                ConsentItem.ruleEdit("numen permission rules remove deny 2", "break(owner)").name().getString());
+        assertEquals("/zbot permission rules add allow break(owner)", edit.name().getString());
+        assertEquals("/zbot permission rules remove deny 2  (break(owner))",
+                ConsentItem.ruleEdit("zbot permission rules remove deny 2", "break(owner)").name().getString());
         assertTrue(ConsentItem.rememberedRows(List.of(edit)).isEmpty());
 
         ConsentDesk.Ticket ticket = desk.ask(new Task(), List.of(edit));

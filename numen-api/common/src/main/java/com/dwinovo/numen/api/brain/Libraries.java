@@ -888,7 +888,7 @@ public final class Libraries {
         return o;
     }
 
-    /** 这位玩家的钥匙串页与 {@code /numen key} 补全列的服务商:他档案里用到的、已存过 key 的;管理员再加服主存过的与皮肤签名用的。 */
+    /** 这位玩家的钥匙串页与 {@code /zbot key} 补全列的服务商:他档案里用到的、已存过 key 的;管理员再加服主存过的与皮肤签名用的。 */
     public Set<String> keyServices(UUID owner, boolean admin) {
         Set<String> services = new TreeSet<>();
         Library providers = sources.library(ProviderLibrary.KIND, owner);
@@ -970,7 +970,7 @@ public final class Libraries {
 
     /**
      * 存下(空 key 是删掉)他自己钥匙串里的一把。多人服上他第一次存,要提醒他:服主看得到这把 key,请用设了花费上限的那一个——
-     * 面板的钥匙串页与 {@code /numen key} 同走这一处。
+     * 面板的钥匙串页与 {@code /zbot key} 同走这一处。
      *
      * @return 要不要现在提醒他
      */

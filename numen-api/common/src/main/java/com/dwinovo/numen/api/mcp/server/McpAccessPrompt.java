@@ -7,7 +7,7 @@ package com.dwinovo.numen.api.mcp.server;
  * <p>用英文写:收这段话的可能是任何模型、任何客户端,英文的指令遵循度最稳;
  * 末尾单独叮嘱它用用户的语言回话,所以用户侧体验仍是母语。
  *
- * <p>端点内嵌进文本;令牌不在里面——令牌是主人在游戏里用 {@code /numen token create} 另发的,
+ * <p>端点内嵌进文本;令牌不在里面——令牌是主人在游戏里用 {@code /zbot token create} 另发的,
  * 提示词里只写头怎么带,所以这段话本身可以放心发给任何 AI。
  */
 public final class McpAccessPrompt {
@@ -32,7 +32,7 @@ public final class McpAccessPrompt {
 
                 - MCP endpoint: %s
                 - Auth: every request must carry the header `Authorization: Bearer <token>`. The token is \
-                issued in the game by the owner with `/numen token create brain` (the game prints it once); \
+                issued in the game by the owner with `/zbot token create brain` (the game prints it once); \
                 ask me to paste it, and put it where `<token>` is below. Never write it into a shared file.
 
                 ### Step 1 — figure out which client you're running in

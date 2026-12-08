@@ -29,7 +29,7 @@ import static com.dwinovo.numen.gametest.ClientlessGameTests.isKey;
 import static com.dwinovo.numen.gametest.ClientlessGameTests.run;
 
 /**
- * 没装客户端的主人用命令管她的绑定、她的皮肤:{@code /numen companion …}、{@code /numen companion … skin …}。主人是 {@link GameTestKit#presentVanillaPlayer}(原版客户端的样子)。
+ * 没装客户端的主人用命令管她的绑定、她的皮肤:{@code /zbot companion …}、{@code /zbot companion … skin …}。主人是 {@link GameTestKit#presentVanillaPlayer}(原版客户端的样子)。
  */
 public class LibraryCommandGameTests {
 
@@ -48,22 +48,22 @@ public class LibraryCommandGameTests {
                 new VoiceProfile("", "openai", "", "", "m", "alex", "", "", "", 1f).write());
         List<Component> heard = new ArrayList<>();
 
-        run(owner, "numen companion gametest_bound persona " + persona, heard);
-        run(owner, "numen companion gametest_bound voice " + voice, heard);
+        run(owner, "zbot companion gametest_bound persona " + persona, heard);
+        run(owner, "zbot companion gametest_bound voice " + voice, heard);
         Checks.assertTrue(helper, persona.toString().equals(her.loop.bound(Slot.PERSONA)), "persona: " + heard);
         Checks.assertTrue(helper, voice.toString().equals(her.loop.bound(Slot.VOICE)), "voice: " + heard);
         Checks.assertTrue(helper, heard.stream().allMatch(m -> isKey(m, Keys.COMMAND_BOUND)), "not told: " + heard);
 
         heard.clear();
-        run(owner, "numen companion gametest_bound voice my:not_there", heard);
+        run(owner, "zbot companion gametest_bound voice my:not_there", heard);
         Checks.assertTrue(helper, heard.size() == 1 && isKey(heard.get(0), Keys.COMMAND_BIND_FAILED), "refusal not said: " + heard);
         Checks.assertTrue(helper, voice.toString().equals(her.loop.bound(Slot.VOICE)), "a refused bind changed her voice");
 
         heard.clear();
-        run(owner, "numen companion gametest_bound voice", heard);
+        run(owner, "zbot companion gametest_bound voice", heard);
         Checks.assertTrue(helper, her.loop.bound(Slot.VOICE) == null && isKey(heard.get(0), Keys.COMMAND_UNBOUND),
                 "the voice was not taken off: " + heard);
-        run(owner, "numen companion gametest_bound profile", heard);
+        run(owner, "zbot companion gametest_bound profile", heard);
         Checks.assertTrue(helper, her.loop.bound(Slot.PROVIDER) == null, "a profile cannot be unbound by leaving it out");
 
         hub.library(PersonaLibrary.KIND, owner.getUUID()).mine().delete(persona);
@@ -168,7 +168,7 @@ public class LibraryCommandGameTests {
         UUID id = her.companion.getUUID();
         List<Component> heard = new ArrayList<>();
 
-        run(owner, "numen companion gametest_dressed skin server gametest_dress", heard);
+        run(owner, "zbot companion gametest_dressed skin server gametest_dress", heard);
         GameTestKit.steps(helper)
                 .thenWaitUntil(() -> Checks.assertTrue(helper, "v-slim".equals(registry.find(id).skinValue()),
                         "she does not wear the signed skin (透明的区域说明是细手臂): " + heard))
@@ -183,23 +183,23 @@ public class LibraryCommandGameTests {
                     Checks.assertTrue(helper, CompanionLoops.get(id).orElseThrow().state().skinId() != null,
                             "her binding does not say which skin she wears");
                     heard.clear();
-                    run(owner, "numen companion gametest_dressed skin server gametest_dress", heard);
+                    run(owner, "zbot companion gametest_dressed skin server gametest_dress", heard);
                     Checks.assertTrue(helper, GameTestKit.said(owner).stream().anyMatch(m -> m.text().getString().contains("now wears skin")),
                             "a skin signed before was not worn at once");
                     Checks.assertTrue(helper, signed.get() == 1, "the same image was signed again: " + signed.get());
                     heard.clear();
-                    run(owner, "numen companion gametest_dressed skin player Notch", heard);
+                    run(owner, "zbot companion gametest_dressed skin player Notch", heard);
                 })
                 .thenWaitUntil(() -> Checks.assertTrue(helper, BORROWED.equals(registry.find(id).skinValue()),
                         "the borrowed skin did not arrive: " + heard))
                 .thenExecute(() -> {
                     Checks.assertTrue(helper, signed.get() == 1, "a borrowed skin was sent to MineSkin");
                     heard.clear();
-                    run(owner, "numen companion gametest_dressed skin", heard);
+                    run(owner, "zbot companion gametest_dressed skin", heard);
                     Checks.assertTrue(helper, registry.find(id).skinValue().isEmpty()
                                     && CompanionLoops.get(id).orElseThrow().state().skinId() == null,
                             "the skin was not taken off: " + heard);
-                    run(owner, "numen companion gametest_dressed skin server no_such_skin", heard);
+                    run(owner, "zbot companion gametest_dressed skin server no_such_skin", heard);
                     Checks.assertTrue(helper, heard.stream().anyMatch(m -> isKey(m, Keys.COMMAND_SKIN_FAILED)),
                             "a missing file was not said: " + heard);
                     CompanionLoops.dismissed(server, id);

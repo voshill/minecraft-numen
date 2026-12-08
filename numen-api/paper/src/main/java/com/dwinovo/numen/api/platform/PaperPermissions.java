@@ -15,7 +15,7 @@ public final class PaperPermissions implements IPermissions {
     /** Numen 管理员:能改服务器上的配置(模型档案与 key、外部大脑、代理、默认人设)。 */
     public static final String ADMIN = "numen.admin";
 
-    /** 原版"游戏管理"那一档指令(如 {@code /numen drive}、召唤时选创造)。 */
+    /** 原版"游戏管理"那一档指令(如 {@code /zbot drive}、召唤时选创造)。 */
     public static final String GAME_MASTER = "numen.gamemaster";
 
     /** 把两个节点登记给 Bukkit,默认给 op;插件启用时调一次。 */

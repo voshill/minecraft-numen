@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * {@code /numen key <服务商> <key>}:把 key 存进他自己的钥匙串(面板钥匙串页存的是同一本,同走
+ * {@code /zbot key <服务商> <key>}:把 key 存进他自己的钥匙串(面板钥匙串页存的是同一本,同走
  * {@link Libraries#saveOwnKey})。服务商写模型档案里的服务商名(补全列他档案用到的与已存过的)。
  *
  * <p>key 不进日志、不进回执全文:回执只露前后几位,只回给他自己、不广播给其他管理员。多人服上第一次存,

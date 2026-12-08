@@ -56,7 +56,7 @@ class ConsentChatTest {
     @Test
     void theButtonsAreTheThreeAnswersOfTheConsentCommandForThisRequest() {
         Component message = ConsentChat.ask("小柚", request(42, line("oak log", 6)));
-        assertEquals(List.of("/numen consent allow 42", "/numen consent remember 42", "/numen consent deny 42"),
+        assertEquals(List.of("/zbot consent allow 42", "/zbot consent remember 42", "/zbot consent deny 42"),
                 commands(message));
         assertTrue(says(message, Keys.CONSENT_ASK) && says(message, Keys.CONSENT_VERB_PREFIX + "break"));
         assertTrue(message.getString().startsWith("[小柚] "));

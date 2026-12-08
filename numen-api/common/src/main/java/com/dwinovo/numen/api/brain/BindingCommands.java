@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * {@code /numen companion <她> profile|persona|voice [<条目>]}:给她换一项绑定,面板编辑卡的另一种按法,给没装客户端的
+ * {@code /zbot companion <她> profile|persona|voice [<条目>]}:给她换一项绑定,面板编辑卡的另一种按法,给没装客户端的
  * 主人用(装了的也能用)。条目写 {@code 命名空间:名字},补全列他看得到的"服务器提供 + 我的"里没被他关掉的;不写条目是不绑
  * (档案不能不绑)。办的是 {@link CompanionBinding},和面板同一个入口。皮肤不是库条目,同一个同伴参数下另有 {@code skin} 一支({@link SkinCommand})。
  *

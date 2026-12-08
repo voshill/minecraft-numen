@@ -29,8 +29,8 @@ class ConsentTest extends Scenario {
         Bot.Message ask = owner.await(mark, m -> !Text.clickCommands(m.content()).isEmpty(), WAIT, "可点击的征询消息");
         List<String> buttons = Text.clickCommands(ask.content());
         assertEquals(3, buttons.size(), "the request should offer allow, always allow and deny: " + buttons);
-        assertTrue(buttons.get(0).startsWith("/numen consent allow ") && buttons.get(1).startsWith("/numen consent remember ")
-                && buttons.get(2).startsWith("/numen consent deny "), "unexpected buttons: " + buttons);
+        assertTrue(buttons.get(0).startsWith("/zbot consent allow ") && buttons.get(1).startsWith("/zbot consent remember ")
+                && buttons.get(2).startsWith("/zbot consent deny "), "unexpected buttons: " + buttons);
         assertTrue(ask.text().contains("Rin") && ask.text().contains("drop") && !ask.text().contains("numen.consent"),
                 "the request does not read as a question in his language: " + ask.text());
 

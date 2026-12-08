@@ -76,7 +76,7 @@ public class ClientlessGameTests {
                 "our packets were sent to a connection that has no channel for them");
 
         List<Component> heard = new ArrayList<>();
-        run(plain, "numen settings", heard);
+        run(plain, "zbot settings", heard);
         Checks.assertTrue(helper, heard.size() == 1 && isKey(heard.get(0), Keys.COMMAND_NEEDS_CLIENT),
                 "a command that acts on his client did not say he has none: " + heard);
 
@@ -96,7 +96,7 @@ public class ClientlessGameTests {
         List<ServerPlayer> players = List.of(chinese, english, elsewhere);
         for (ServerPlayer player : players) {
             GameTestKit.said(player);
-            player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "numen settings");
+            player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "zbot settings");
         }
 
         Checks.assertTrue(helper, GameTestKit.said(chinese).stream().anyMatch(s -> s.text().getString().contains("要装了 Numen 客户端")),
@@ -190,7 +190,7 @@ public class ClientlessGameTests {
     }
 
     /**
-     * 她的征询到了没装客户端的主人那里,是一条带三个可点按钮的聊天消息;点按钮就是他敲了 /numen consent,答复进同一个登记处。
+     * 她的征询到了没装客户端的主人那里,是一条带三个可点按钮的聊天消息;点按钮就是他敲了 /zbot consent,答复进同一个登记处。
      * 请求没等到答复就撤了,他在聊天栏里读到为什么。
      */
     @GameTest(template = "floor16", timeoutTicks = 200, batch = "numen_clientless")
@@ -206,8 +206,8 @@ public class ClientlessGameTests {
         long id = ticket.request().id();
         Checks.assertTrue(helper, asked.size() == 1 && asked.get(0).text().getString().contains("gametest_asker"),
                 "the request did not reach him as one chat message: " + asked);
-        Checks.assertTrue(helper, clickCommands(asked.get(0).text()).equals(List.of("/numen consent allow " + id,
-                        "/numen consent remember " + id, "/numen consent deny " + id)),
+        Checks.assertTrue(helper, clickCommands(asked.get(0).text()).equals(List.of("/zbot consent allow " + id,
+                        "/zbot consent remember " + id, "/zbot consent deny " + id)),
                 "the buttons are not allow, always allow and deny: " + clickCommands(asked.get(0).text()));
 
         owner.level().getServer().getCommands().performPrefixedCommand(owner.createCommandSourceStack(),

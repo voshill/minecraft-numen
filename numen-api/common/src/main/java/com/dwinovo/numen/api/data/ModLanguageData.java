@@ -404,7 +404,7 @@ public final class ModLanguageData {
         public static final String NOTICE_ADMISSION_REFUSED = "numen.notice.admission_refused";
         public static final String NOTICE_ARRIVING = "numen.notice.arriving";
 
-        // /numen 指令回给执行它的玩家的话
+        // /zbot 指令回给执行它的玩家的话
         public static final String COMMAND_NO_COMPANION_HERE = "numen.command.no_companion_here";
         public static final String COMMAND_SEVERAL_NAMED     = "numen.command.several_named";
         public static final String COMMAND_SUMMONED          = "numen.command.summoned";
@@ -454,7 +454,7 @@ public final class ModLanguageData {
         public static final String COMMAND_CONSENT_NOT_OWNER = "numen.command.consent_not_owner";
         public static final String COMMAND_CONSENT_NOT_PENDING = "numen.command.consent_not_pending";
         public static final String COMMAND_NEEDS_CLIENT      = "numen.command.needs_client";
-        // /numen group 与 /numen chat:会话的命令(没装客户端的主人用它们操作会话、在聊天栏里跟会话说话)
+        // /zbot group 与 /zbot chat:会话的命令(没装客户端的主人用它们操作会话、在聊天栏里跟会话说话)
         public static final String COMMAND_GROUP_NO_CONVERSATION = "numen.command.group.no_conversation";
         public static final String COMMAND_GROUP_AMBIGUOUS  = "numen.command.group.ambiguous";
         public static final String COMMAND_GROUP_INVITED    = "numen.command.group.invited";
@@ -670,7 +670,7 @@ public final class ModLanguageData {
         adder.add("numen.brain.start_failed", "Could not start the server: %s");
         adder.add("numen.brain.endpoint", "Endpoint");
         adder.add("numen.brain.token", "Access tokens");
-        adder.add("numen.brain.token_how", "issue with /numen token create");
+        adder.add("numen.brain.token_how", "issue with /zbot token create");
         adder.add("numen.brain.copy", "Copy");
         adder.add("numen.brain.copy_prompt", "Copy setup prompt");
         adder.add("numen.brain.copied", "✔ Copied");
@@ -1174,7 +1174,7 @@ public final class ModLanguageData {
         adder.add(Keys.COMMAND_RULES_UNMATCHED,   "Nothing matched → ask.");
         adder.add(Keys.COMMAND_RULE_ADDED,        "Added to %s: %s");
         adder.add(Keys.COMMAND_RULE_EXISTS,       "%s already has: %s");
-        adder.add(Keys.COMMAND_RULE_NO_ROW,       "%s has no row %s (it has %s); /numen permission rules list shows the numbers");
+        adder.add(Keys.COMMAND_RULE_NO_ROW,       "%s has no row %s (it has %s); /zbot permission rules list shows the numbers");
         adder.add(Keys.COMMAND_RULE_REMOVED,      "Removed from %s: %s");
         adder.add(Keys.COMMAND_RULES_RESET,       "Cleared your deny, ask and allow tables; the factory rules still apply");
         adder.add(Keys.PERMISSION_ADD,            "Add a rule");
@@ -1277,14 +1277,14 @@ public final class ModLanguageData {
         adder.add(Keys.COMMAND_BOUND,          "%1$s now uses the %2$s %3$s");
         adder.add(Keys.COMMAND_UNBOUND,        "%1$s no longer has a %2$s");
         adder.add(Keys.COMMAND_BIND_FAILED,    "That did not work: %s");
-        adder.add(Keys.COMMAND_KEY_USAGE,      "Usage: /numen key <service> <key>");
+        adder.add(Keys.COMMAND_KEY_USAGE,      "Usage: /zbot key <service> <key>");
         adder.add(Keys.COMMAND_KEY_SAVED,      "Saved your %1$s key (%2$s)");
         adder.add(Keys.COMMAND_SKIN_QUEUED,    "Getting skin '%1$s' ready, number %2$s in line");
         adder.add(Keys.COMMAND_SKIN_WAITING,   "Skin '%1$s': the skin service is busy, trying again in %2$s s");
         adder.add(Keys.COMMAND_SKIN_FAILED,    "Skin '%1$s' could not be prepared: %2$s");
         adder.add(Keys.COMMAND_SKIN_FULL,      "You already have %s skins being prepared; wait for one to finish");
         adder.add("numen.skin.error.bad_image", "The image cannot be used: %s");
-        adder.add(Keys.COMMAND_CHAT_ENTERED,      "Your chat now goes to %s and only you see it. /numen chat takes you back to public chat");
+        adder.add(Keys.COMMAND_CHAT_ENTERED,      "Your chat now goes to %s and only you see it. /zbot chat takes you back to public chat");
         adder.add(Keys.COMMAND_CHAT_LEFT,         "Back to public chat");
         adder.add(Keys.COMMAND_CHAT_GONE,         "The conversation you were chatting in is gone, so you are back in public chat");
         adder.add(Keys.COMMAND_CHAT_GONE_UNSENT,  "The conversation you were chatting in is gone, so you are back in public chat. That line was not sent");
@@ -1440,7 +1440,7 @@ public final class ModLanguageData {
         adder.add("numen.brain.start_failed", "服务器启动失败:%s");
         adder.add("numen.brain.endpoint", "接入端点");
         adder.add("numen.brain.token", "访问令牌");
-        adder.add("numen.brain.token_how", "游戏里用 /numen token create 发");
+        adder.add("numen.brain.token_how", "游戏里用 /zbot token create 发");
         adder.add("numen.brain.copy", "复制");
         adder.add("numen.brain.copy_prompt", "复制接入提示词");
         adder.add("numen.brain.copied", "✔ 已复制");
@@ -1944,7 +1944,7 @@ public final class ModLanguageData {
         adder.add(Keys.COMMAND_RULES_UNMATCHED,   "都没中 → 问。");
         adder.add(Keys.COMMAND_RULE_ADDED,        "已加进 %s:%s");
         adder.add(Keys.COMMAND_RULE_EXISTS,       "%s 里已经有:%s");
-        adder.add(Keys.COMMAND_RULE_NO_ROW,       "%s 没有第 %s 行(一共 %s 行);行号用 /numen permission rules list 看");
+        adder.add(Keys.COMMAND_RULE_NO_ROW,       "%s 没有第 %s 行(一共 %s 行);行号用 /zbot permission rules list 看");
         adder.add(Keys.COMMAND_RULE_REMOVED,      "已从 %s 删掉:%s");
         adder.add(Keys.COMMAND_RULES_RESET,       "清空了你的 deny、ask、allow 三张表;出厂规则照旧生效");
         adder.add(Keys.PERMISSION_ADD,            "加一条规则");
@@ -2047,14 +2047,14 @@ public final class ModLanguageData {
         adder.add(Keys.COMMAND_BOUND,          "%1$s 的%2$s换成了 %3$s");
         adder.add(Keys.COMMAND_UNBOUND,        "%1$s 不再绑定%2$s了");
         adder.add(Keys.COMMAND_BIND_FAILED,    "没办成:%s");
-        adder.add(Keys.COMMAND_KEY_USAGE,      "用法:/numen key <服务商> <key>");
+        adder.add(Keys.COMMAND_KEY_USAGE,      "用法:/zbot key <服务商> <key>");
         adder.add(Keys.COMMAND_KEY_SAVED,      "存好了你的 %1$s key(%2$s)");
         adder.add(Keys.COMMAND_SKIN_QUEUED,    "正在准备皮肤「%1$s」,排第 %2$s 位");
         adder.add(Keys.COMMAND_SKIN_WAITING,   "皮肤「%1$s」:皮肤服务正忙,%2$s 秒后再试");
         adder.add(Keys.COMMAND_SKIN_FAILED,    "皮肤「%1$s」没准备好:%2$s");
         adder.add(Keys.COMMAND_SKIN_FULL,      "你已经有 %s 张皮肤在准备中,等一张好了再加");
         adder.add("numen.skin.error.bad_image", "这张图用不了:%s");
-        adder.add(Keys.COMMAND_CHAT_ENTERED,      "你的聊天现在进「%s」,只有你自己看得到。/numen chat 切回公屏");
+        adder.add(Keys.COMMAND_CHAT_ENTERED,      "你的聊天现在进「%s」,只有你自己看得到。/zbot chat 切回公屏");
         adder.add(Keys.COMMAND_CHAT_LEFT,         "已切回公屏");
         adder.add(Keys.COMMAND_CHAT_GONE,         "你聊天的那个会话没有了,已切回公屏");
         adder.add(Keys.COMMAND_CHAT_GONE_UNSENT,  "你聊天的那个会话没有了,已切回公屏。刚才那句没有发出去");

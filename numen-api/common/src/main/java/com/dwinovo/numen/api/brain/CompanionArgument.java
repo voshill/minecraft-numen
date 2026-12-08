@@ -20,7 +20,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * 指令里"他名下的一只同伴"这个参数:补全列他名下各只的名字,读出来要么是唯一的一只、要么说清为什么不行。
- * {@code /numen group}、{@code /numen companion} 共用,名字带空格或不是英文字母的要加引号。
+ * {@code /zbot group}、{@code /zbot companion} 共用,名字带空格或不是英文字母的要加引号。
  */
 final class CompanionArgument {
 

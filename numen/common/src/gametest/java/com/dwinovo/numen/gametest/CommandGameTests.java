@@ -61,9 +61,9 @@ import static com.dwinovo.numen.gametest.GameTestKit.*;
  *   <li>{@code numen.mc.run} 先按她的来源解析(写不通当场失败、附用法),再过权限层({@code command(根名)}),再以她的身份执行,
  *       交回指令说的每一句。能用哪些是服务器按她的权限等级定的(测试里直接把她记进 OP 表,等级 2);主人的允许与拒绝规则直接生效,
  *       没有规则说到的问主人,点了头的那一句随值写进程序的回执;出厂规则放行只读与只说话的指令。</li>
- *   <li>{@code /numen} 只有管理同伴的指令,只给玩家——她经 {@code numen.mc.run} 敲不到。</li>
+ *   <li>{@code /zbot} 只有管理同伴的指令,只给玩家——她经 {@code numen.mc.run} 敲不到。</li>
  *   <li>包装模组管理指令的函数经 {@link ServerCall#onHer} 借服务器的权威、只作用于她(夹具组 {@code gt_twin})。</li>
- *   <li>{@code /numen drive <同伴> <程序>} 和她自己写的程序同一个入口,那张回执回到 drive 的发令人。</li>
+ *   <li>{@code /zbot drive <同伴> <程序>} 和她自己写的程序同一个入口,那张回执回到 drive 的发令人。</li>
  *   <li>{@code numen.mc.run("help <指令>")} 在原版用法之后接上从 Brigadier 挖出的参数类型、例子与候选;写错了接上最接近的候选。</li>
  * </ul>
  */
@@ -411,12 +411,12 @@ public class CommandGameTests {
     }
 
     /**
-     * {@code /numen} 只有管理同伴的指令,只给玩家:玩家(哪怕是 OP)看得见的里面没有一格是她的 API,整棵树上也没有一种 Numen
-     * 自己的参数类型,发给玩家的指令树包造得出来。{@code /numen} 整个根她都用不了:经 {@code numen.mc.run} 敲玩家的管理指令,
+     * {@code /zbot} 只有管理同伴的指令,只给玩家:玩家(哪怕是 OP)看得见的里面没有一格是她的 API,整棵树上也没有一种 Numen
+     * 自己的参数类型,发给玩家的指令树包造得出来。{@code /zbot} 整个根她都用不了:经 {@code numen.mc.run} 敲玩家的管理指令,
      * 当场如实失败,不问主人,什么都没发生。
      */
     @GameTest(template = "floor16", timeoutTicks = 100, batch = "numen_command")
-    public static void command_numen_is_the_players_not_hers(GameTestHelper helper) {
+    public static void command_zbot_is_the_players_not_hers(GameTestHelper helper) {
         NumenPlayer companion = spawnAt(helper, "gametest_mc_viewer", new BlockPos(4, 2, 4), false);
         net.minecraft.server.level.ServerPlayer owner = presentOwner(helper, companion, "gametest_mc_viewed");
         var server = helper.getLevel().getServer();
@@ -428,18 +428,18 @@ public class CommandGameTests {
         Set<String> verbs = usable(numen, player);
         Checks.assertTrue(helper, verbs.containsAll(List.of("player", "settings", "reset", "permission", "consent", "drive"))
                         && List.of("task", "api", "mc", "move", "work").stream().noneMatch(verbs::contains),
-                "a player's /numen is not the admin verbs, or carries her API: " + verbs);
-        Checks.assertTrue(helper, !numen.canUse(companion.createCommandSourceStack()), "she can use /numen");
+                "a player's /zbot is not the admin verbs, or carries her API: " + verbs);
+        Checks.assertTrue(helper, !numen.canUse(companion.createCommandSourceStack()), "she can use /zbot");
         Set<Class<?>> types = new HashSet<>();
         argumentTypes(root, player, types);
         Checks.assertTrue(helper, types.stream().allMatch(ArgumentTypeInfos::isClassRecognized),
                 "the MC tree carries an argument type the registry does not know: " + types);
         server.getCommands().sendCommands(companion);
 
-        ToolRun summon = lua(companion, "numen.mc.run(\"numen player summon gametest_mc_twin\")");
-        ToolRun drive = lua(companion, "numen.mc.run(\"numen drive gametest_mc_viewer numen.task.status()\")");
+        ToolRun summon = lua(companion, "numen.mc.run(\"zbot player summon gametest_mc_twin\")");
+        ToolRun drive = lua(companion, "numen.mc.run(\"zbot drive gametest_mc_viewer numen.task.status()\")");
         for (ToolRun refused : List.of(summon, drive)) {
-            Checks.assertTrue(helper, refused.refused() && refused.outcome().contains("the server does not let you use /numen"),
+            Checks.assertTrue(helper, refused.refused() && refused.outcome().contains("the server does not let you use /zbot"),
                     "a player's verb was not refused: " + refused.reply());
         }
         Checks.assertTrue(helper, ConsentDesk.of(companion).pending() == null, "asked the owner about a player's verb");
@@ -510,7 +510,7 @@ public class CommandGameTests {
     }
 
     /**
-     * {@code /numen drive <同伴> <程序>} 是人敲的那个前端:同一张登记表、同一个入口,程序跑完的回执说给发 drive 的人听(这里是控制台),
+     * {@code /zbot drive <同伴> <程序>} 是人敲的那个前端:同一张登记表、同一个入口,程序跑完的回执说给发 drive 的人听(这里是控制台),
      * 跑得通的跑到底,写不通的停在出错的那一行、说为什么。
      */
     @GameTest(template = "floor16", timeoutTicks = 200, batch = "numen_command")
@@ -527,7 +527,7 @@ public class CommandGameTests {
             int n = i;
             sequence = sequence
                     .thenExecute(() -> server.getCommands().performPrefixedCommand(console,
-                            "/numen drive gt_mc_driven " + programs.get(n)))
+                            "/zbot drive gt_mc_driven " + programs.get(n)))
                     .thenWaitUntil(() -> Checks.assertTrue(helper, heard.size() > n, "drive has not answered " + programs.get(n)));
         }
         sequence.thenExecute(() -> {

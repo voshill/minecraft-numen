@@ -40,40 +40,40 @@ import java.util.Locale;
 import java.util.function.Predicate;
 
 /**
- * The server-side {@code /numen} command tree: the players' verbs that manage companions. Her own functions are
+ * The server-side {@code /zbot} command tree: the players' verbs that manage companions. Her own functions are
  * not here — they are the Lua API ({@code sdk.ApiRegistry}), off the MC command tree. The two
  * inherently client-local player verbs ({@code settings}, {@code reset}) act on the caller's own client by firing
  * a {@link ClientUiActionPayload} back at them.
  *
  * <pre>
- *   /numen player summon &lt;name&gt;    summon the named companion (idempotent — reuses an existing one)
- *   /numen player despawn &lt;name&gt;   permanently dismiss the named companion (gone for good)
- *   /numen settings                  open the settings GUI on the caller's client
- *   /numen reset                     clear the caller's conversation loops
- *   /numen debug                     toggle debug mode (the caller's chat UI shows text unfiltered)
- *   /numen drive &lt;companion&gt; &lt;program&gt; (op) run a Lua program as her, through the same entry as her own;
+ *   /zbot player summon &lt;name&gt;    summon the named companion (idempotent — reuses an existing one)
+ *   /zbot player despawn &lt;name&gt;   permanently dismiss the named companion (gone for good)
+ *   /zbot settings                  open the settings GUI on the caller's client
+ *   /zbot reset                     clear the caller's conversation loops
+ *   /zbot debug                     toggle debug mode (the caller's chat UI shows text unfiltered)
+ *   /zbot drive &lt;companion&gt; &lt;program&gt; (op) run a Lua program as her, through the same entry as her own;
  *                                    a name with spaces or non-ASCII letters goes in quotes
  *
- *   /numen permission mode &lt;name&gt; [ask|bypass|observe]     show or set a companion's permission mode
- *   /numen permission rules list                          the caller's rows, then the factory rows
- *   /numen permission rules add &lt;deny|ask|allow&gt; &lt;rule&gt;  append a row, e.g. ask take(*)
- *   /numen permission rules remove &lt;deny|ask|allow&gt; &lt;n&gt;   remove row n (1-based, as listed)
- *   /numen permission rules reset                         clear the caller's three tables
- *   /numen consent &lt;allow|remember&gt; &lt;id&gt; | deny &lt;id&gt; [note]   answer a pending consent request
+ *   /zbot permission mode &lt;name&gt; [ask|bypass|observe]     show or set a companion's permission mode
+ *   /zbot permission rules list                          the caller's rows, then the factory rows
+ *   /zbot permission rules add &lt;deny|ask|allow&gt; &lt;rule&gt;  append a row, e.g. ask take(*)
+ *   /zbot permission rules remove &lt;deny|ask|allow&gt; &lt;n&gt;   remove row n (1-based, as listed)
+ *   /zbot permission rules reset                         clear the caller's three tables
+ *   /zbot consent &lt;allow|remember&gt; &lt;id&gt; | deny &lt;id&gt; [note]   answer a pending consent request
  *
- *   /numen group invite|remove|rename|dissolve …          the panel's conversation actions (see ConversationCommands)
- *   /numen chat [&lt;conversation&gt; [&lt;text&gt;]]                  route the caller's chat bar into a conversation, or say one line
- *   /numen token create|list|revoke                       the remote endpoint's tokens (see {@code TokenCommands})
- *   /numen companion &lt;her&gt; profile|persona|voice [&lt;entry&gt;]  bind one of her library entries (see BindingCommands)
- *   /numen companion &lt;her&gt; skin [player &lt;name&gt;|url &lt;address&gt;|server &lt;file&gt;]  give her a skin, signed in the server's queue when needed (see SkinCommand)
- *   /numen key &lt;service&gt; &lt;key&gt;                            store a key in the caller's own keychain (see KeyCommand)
+ *   /zbot group invite|remove|rename|dissolve …          the panel's conversation actions (see ConversationCommands)
+ *   /zbot chat [&lt;conversation&gt; [&lt;text&gt;]]                  route the caller's chat bar into a conversation, or say one line
+ *   /zbot token create|list|revoke                       the remote endpoint's tokens (see {@code TokenCommands})
+ *   /zbot companion &lt;her&gt; profile|persona|voice [&lt;entry&gt;]  bind one of her library entries (see BindingCommands)
+ *   /zbot companion &lt;her&gt; skin [player &lt;name&gt;|url &lt;address&gt;|server &lt;file&gt;]  give her a skin, signed in the server's queue when needed (see SkinCommand)
+ *   /zbot key &lt;service&gt; &lt;key&gt;                            store a key in the caller's own keychain (see KeyCommand)
  * </pre>
  *
  * <h2>只给玩家</h2>
- * 她作为一个玩家也在 MC 的指令树上,行首带 {@code /} 的一行就是以她的身份在这棵树上执行。{@code /numen} 这个根只给
+ * 她作为一个玩家也在 MC 的指令树上,行首带 {@code /} 的一行就是以她的身份在这棵树上执行。{@code /zbot} 这个根只给
  * 不是她的来源({@link #FOR_PLAYERS}),一处定下,挂在它下面的每一格都随之(见 {@link #graft}):原版的补全、
  * {@code help}、解析都按 {@code requires} 过滤,她看不见、用不了召唤、设置、权限、征询、drive 这些——"她能不能经指令
- * 召唤同伴"从结构上就不存在,{@code /numen …} 对她就是"服务器不让你用"。{@code /execute as 她 run numen …} 也进不来:
+ * 召唤同伴"从结构上就不存在,{@code /zbot …} 对她就是"服务器不让你用"。{@code /execute as 她 run numen …} 也进不来:
  * Brigadier 解析时按发指令的人查 {@code requires}。
  *
  * <h2>权限命令是底层接口</h2>
@@ -84,8 +84,8 @@ import java.util.function.Predicate;
 @com.dwinovo.numen.api.Internal
 public final class NumenCommands {
 
-    /** {@code /numen} 这个根。 */
-    public static final String ROOT = "numen";
+    /** {@code /zbot} 这个根。 */
+    public static final String ROOT = "zbot";
     /** 来源不是她(玩家、控制台、命令方块):管理同伴的指令只给他们。 */
     private static final Predicate<CommandSourceStack> FOR_PLAYERS =
             source -> !(source.getEntity() instanceof NumenPlayer);
@@ -93,19 +93,19 @@ public final class NumenCommands {
     /** 谁开了"UI 文本不过滤直出"的调试模式。 */
     private static final java.util.Set<java.util.UUID> DEBUG_TEXT = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** 插件经 {@link com.dwinovo.numen.api.NumenApi#command} 挂的指令:{@code /numen} 的根每次被读都按这张表现算,撤回即时生效。 */
+    /** 插件经 {@link com.dwinovo.numen.api.NumenApi#command} 挂的指令:{@code /zbot} 的根每次被读都按这张表现算,撤回即时生效。 */
     private static final List<LiteralArgumentBuilder<CommandSourceStack>> PLUGGED =
             new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    /** 现行的 {@code /numen} 根(服务器每建一棵指令树换一个);插件登记时用它查有没有撞名。 */
+    /** 现行的 {@code /zbot} 根(服务器每建一棵指令树换一个);插件登记时用它查有没有撞名。 */
     private static volatile Root live;
 
     private NumenCommands() {}
 
     /**
-     * 登记一格插件的指令。返回撤回它的句柄:撤掉后这一格从 {@code /numen} 下消失(服务器重发指令树之后玩家的补全也跟着变,见 {@link #resend})。
+     * 登记一格插件的指令。返回撤回它的句柄:撤掉后这一格从 {@code /zbot} 下消失(服务器重发指令树之后玩家的补全也跟着变,见 {@link #resend})。
      *
-     * @throws IllegalStateException 和 {@code /numen} 下现有的一格或另一个插件的一格撞名
+     * @throws IllegalStateException 和 {@code /zbot} 下现有的一格或另一个插件的一格撞名
      */
     public static Handle plug(LiteralArgumentBuilder<CommandSourceStack> verb) {
         synchronized (PLUGGED) {
@@ -129,7 +129,7 @@ public final class NumenCommands {
     }
 
     /**
-     * {@code /numen} 这个根:固定的几格照常挂在它下面,插件的几格不挂,每次被读时从 {@link #PLUGGED} 现建(同一个登记同一个节点,
+     * {@code /zbot} 这个根:固定的几格照常挂在它下面,插件的几格不挂,每次被读时从 {@link #PLUGGED} 现建(同一个登记同一个节点,
      * 缓存着)——Brigadier 的树只能加子节点、不能删,撤回要即时生效,所以插件的那几格不放进树里,放在这张表里。
      */
     private static final class Root extends com.mojang.brigadier.tree.LiteralCommandNode<CommandSourceStack> {
@@ -234,7 +234,7 @@ public final class NumenCommands {
     }
 
     /**
-     * 往 {@code /numen} 下挂一格。根由第一次挂的这一刻建出来,带着它的观众({@link #FOR_PLAYERS}):Brigadier 合并同名节点
+     * 往 {@code /zbot} 下挂一格。根由第一次挂的这一刻建出来,带着它的观众({@link #FOR_PLAYERS}):Brigadier 合并同名节点
      * 时留下先来的那一个的 {@code requires},所以根只在这里建。同名的一格已经在了就抛出:Brigadier 会把同名的两格悄悄
      * 并成一格,哪条管理指令与谁撞了,在服务器建指令树时就说清。
      */
@@ -252,7 +252,7 @@ public final class NumenCommands {
     }
 
     /**
-     * {@code /numen drive <同伴> <Lua 程序>}:管理员以她的身份在服务端跑一段 Lua 程序,和她自己写的程序同一个入口
+     * {@code /zbot drive <同伴> <Lua 程序>}:管理员以她的身份在服务端跑一段 Lua 程序,和她自己写的程序同一个入口
      * ({@link com.dwinovo.numen.api.program.ServerPrograms})——读参数、权限层、执行、等她派的活收尾、回执都一样,回执说给发指令的人听。
      *
      * <p>这条 drive 自己正在执行:原版把一条指令执行当中调起的另一条排到它之后,程序要是在这里执行,它里面的原版指令要等这条
@@ -330,7 +330,7 @@ public final class NumenCommands {
         return dismissed;
     }
 
-    /** {@code /numen debug}:翻转调试模式,主人的客户端聊天 UI 切到不过滤直出。 */
+    /** {@code /zbot debug}:翻转调试模式,主人的客户端聊天 UI 切到不过滤直出。 */
     private static int toggleDebugText(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer caller = ctx.getSource().getPlayerOrException();
         if (needsClient(ctx, caller)) {

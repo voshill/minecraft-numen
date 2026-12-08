@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 原版的指令树(专用服那一套,注册表取原版的)上,她能用哪些、写不通时怎么说、{@code help} 挖出什么:等级 0 是没有 OP,等级 2 是
- * 服务器把她记进 OP 表。真服务器上的树还多出模组的节点,{@code /numen} 不给她用由 GameTest 守。
+ * 服务器把她记进 OP 表。真服务器上的树还多出模组的节点,{@code /zbot} 不给她用由 GameTest 守。
  */
 @Tag("mc")
 class VanillaCommandTreeTest {

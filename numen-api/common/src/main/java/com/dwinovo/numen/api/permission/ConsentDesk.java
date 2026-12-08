@@ -157,7 +157,7 @@ public final class ConsentDesk {
     }
 
     /**
-     * 答复从外面进来的唯一入口:答复框的网络载荷与 {@code /numen consent} 命令都落这里。只认主人;认下的交给
+     * 答复从外面进来的唯一入口:答复框的网络载荷与 {@code /zbot consent} 命令都落这里。只认主人;认下的交给
      * 这只同伴的登记处 {@link #answer}。
      */
     public static Reply reply(ServerPlayer from, NumenPlayer companion, long requestId,

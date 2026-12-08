@@ -9,7 +9,7 @@ public enum Venue {
     /** 面板、快捷对话、语音转写,以及渠道送来的输入:回在面板;没装客户端的主人只能得到一行聊天。 */
     PANEL,
 
-    /** {@code /numen chat} 切进(或指明)的会话:回在带 {@code [会话名]} 的聊天行。 */
+    /** {@code /zbot chat} 切进(或指明)的会话:回在带 {@code [会话名]} 的聊天行。 */
     CHAT,
 
     /** 原版 {@code /msg}(与 {@code /tell}、{@code /w}):回私信。 */

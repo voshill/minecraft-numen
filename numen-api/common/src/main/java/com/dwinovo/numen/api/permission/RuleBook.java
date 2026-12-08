@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * 一位主人此刻受着的规则,按判定顺序的三层摊开:硬规则、主人层、出厂层,每一行带来源与命中账。命令
- * {@code /numen permission rules list}、她读规则的 {@code numen.permission.rules()} 和面板的规则页读的是这同一份,
+ * {@code /zbot permission rules list}、她读规则的 {@code numen.permission.rules()} 和面板的规则页读的是这同一份,
  * 各自只管把它排成自己的样子。
  *
  * @param hardOn  服主有没有开着硬规则;关着时 {@code hard} 是空的

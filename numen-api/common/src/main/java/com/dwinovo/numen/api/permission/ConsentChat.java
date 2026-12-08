@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * 她的征询在聊天栏里的样子,给没装我们客户端的主人:一条消息写着她想做什么,下面是三个可点的按钮——[允许]、[以后都允许]、
- * [拒绝],点下去就是主人自己敲了 {@code /numen consent …}(底层就是那条命令,答复同走 {@link ConsentDesk#reply})。
+ * [拒绝],点下去就是主人自己敲了 {@code /zbot consent …}(底层就是那条命令,答复同走 {@link ConsentDesk#reply})。
  * 内容就是答复框画的那一份({@link ConsentRequestPayload},一堆一行:动词、对象、数量、为什么),语言键也是答复框用的同一批,
  * 所以两处说的是同一件事;服务端按主人客户端的语言把键翻成字再放行(见 {@code ServerLang})。
  */
@@ -63,9 +63,9 @@ public final class ConsentChat {
         return line.cause().copy().withStyle(line.irreversible() ? ChatFormatting.RED : ChatFormatting.GRAY);
     }
 
-    /** 一个按钮:点下去敲 {@code /numen consent <答复> <请求号>};悬停时没有特别要说的就露出那条命令。 */
+    /** 一个按钮:点下去敲 {@code /zbot consent <答复> <请求号>};悬停时没有特别要说的就露出那条命令。 */
     private static Component button(String label, ChatFormatting color, String answer, long id, Component hover) {
-        String command = "/numen consent " + answer + " " + id;
+        String command = "/zbot consent " + answer + " " + id;
         return Component.literal("[").append(Component.translatable(label)).append("]").withStyle(Style.EMPTY
                 .withColor(color)
                 .withClickEvent(new ClickEvent.RunCommand(command))

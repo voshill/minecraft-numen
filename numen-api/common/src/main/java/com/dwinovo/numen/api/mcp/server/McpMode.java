@@ -249,7 +249,7 @@ public final class McpMode {
         endpoint = s;
         enabled = true;
         ConsentVenues.register(elicitation);
-        Constants.LOG.info("[numen-mcp] 远程端点已开启,{};每张令牌由 /numen token 发", endpoint());
+        Constants.LOG.info("[numen-mcp] 远程端点已开启,{};每张令牌由 /zbot token 发", endpoint());
         if (config.lanExposed()) {
             Constants.LOG.warn("[numen-mcp] 端点绑在 {},是明文 HTTP:令牌会在网上明文传输。"
                     + "建议在前面放反向代理加 HTTPS,端点本身只绑回环", config.host());

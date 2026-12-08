@@ -114,7 +114,7 @@ public final class PermissionApi {
     @SeeAlso({"numen.permission.rules", "numen.permission.remove"})
     public static Pending<Changed> allow(ServerCall call, Add args) {
         Rule rule = parse(args.rule());
-        String line = "numen permission rules add allow " + rule;
+        String line = "zbot permission rules add allow " + rule;
         return call.consent(ConsentItem.ruleEdit(line, "")).then(allowed ->
                 write(call, Verdict.Kind.ALLOW, rule, args.why()));
     }
@@ -142,7 +142,7 @@ public final class PermissionApi {
             throw new ApiError(ErrorKind.NOT_FOUND, "your owner's rules have no " + line(table, rule),
                     Call.of("numen.permission.rules"));
         }
-        String command = "numen permission rules remove " + tableWord(table) + " " + (at + 1);
+        String command = "zbot permission rules remove " + tableWord(table) + " " + (at + 1);
         return call.consent(ConsentItem.ruleEdit(command, rule.toString())).then(allowed -> {
             int now = store.indexOf(table, rule);
             if (now >= 0) {

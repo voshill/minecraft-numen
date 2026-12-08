@@ -710,7 +710,7 @@ public final class GameTestKit {
         return owner;
     }
     /**
-     * 一个真玩家,不是同伴:主人要在聊天栏里敲 {@code /numen} 的管理指令(权限、征询)时也用它。没有真客户端,装着我们的客户端的样子,
+     * 一个真玩家,不是同伴:主人要在聊天栏里敲 {@code /zbot} 的管理指令(权限、征询)时也用它。没有真客户端,装着我们的客户端的样子,
      * 连接是 {@link OwnerLine}:她的世界事件照主人客户端那样交给在跑的程序,下行的模组载荷记下来({@link #received}),别的包丢掉。
      * 它没有报到过({@code Presence}),要当"报到了的客户端"得自己调 {@code Replies.hello}。{@code companion} 非空时认他作主人。
      * 用完经 {@link #leave} 离开。

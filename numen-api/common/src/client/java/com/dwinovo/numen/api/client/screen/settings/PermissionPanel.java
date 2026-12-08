@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * 权限分区——主人管自己名下的规则与模式,照 Claude Code 的 {@code /permissions} 对话框:规则按"拒绝、询问、允许"分组列出,
- * 每行标来源,能加能删。读的是服务端的同一份({@link ServerLibraries#permission},命令 {@code /numen permission rules list}
+ * 每行标来源,能加能删。读的是服务端的同一份({@link ServerLibraries#permission},命令 {@code /zbot permission rules list}
  * 读的也是它),写的都是请求,办不办由服务端判。
  *
  * <p>上面一块:服主的硬规则开没开(开关是服主的服务器设置,这里只报告),和主人名下每只同伴的模式(分段钮,点哪个设哪个);

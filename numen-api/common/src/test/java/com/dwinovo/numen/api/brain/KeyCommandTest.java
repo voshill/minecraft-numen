@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** {@code /numen key} 回执里露出来的:前三位、末两位;短的一位也不露。 */
+/** {@code /zbot key} 回执里露出来的:前三位、末两位;短的一位也不露。 */
 class KeyCommandTest {
 
     @Test

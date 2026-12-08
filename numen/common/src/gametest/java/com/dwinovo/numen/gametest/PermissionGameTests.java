@@ -512,7 +512,7 @@ public class PermissionGameTests {
     }
 
     /**
-     * {@code /numen consent} 与卡片是同一个入口:第一次丢钻石由卡片的网络载荷答复,第二次丢绿宝石由主人敲命令
+     * {@code /zbot consent} 与卡片是同一个入口:第一次丢钻石由卡片的网络载荷答复,第二次丢绿宝石由主人敲命令
      * "允许并记住"答复——两次都丢了、回执都交代主人允许了(记住的那次还交代记下了哪一行);记住之后第三次丢绿宝石
      * 不再问。带附言的允许不收(附言只随拒绝);别人敲命令答不了;
      * 答一个没挂着的号说清楚没有。
@@ -533,7 +533,7 @@ public class PermissionGameTests {
             switch (step[0]) {
                 case 0 -> {
                     if (pending != null) {
-                        List<String> said = runAs(stranger, "numen consent allow " + pending.id());
+                        List<String> said = runAs(stranger, "zbot consent allow " + pending.id());
                         Checks.assertTrue(helper, said.stream().anyMatch(m -> m.contains("not yours")),
                                 "a stranger's answer was not turned away: " + said);
                         Checks.assertTrue(helper, desk(companion).pending() == pending, "a stranger's command settled it");
@@ -561,7 +561,7 @@ public class PermissionGameTests {
                 }
                 case 2 -> {
                     if (pending != null) {
-                        List<String> said = runAs(owner, "numen consent remember " + pending.id());
+                        List<String> said = runAs(owner, "zbot consent remember " + pending.id());
                         Checks.assertTrue(helper, said.stream().anyMatch(m -> m.contains("Answered consent request")),
                                 "the owner's command was not taken: " + said);
                         step[0] = 3;
@@ -593,7 +593,7 @@ public class PermissionGameTests {
                     && companion.getInventory().countItem(Items.EMERALD) == 0, "the drops did not all happen");
             Checks.assertTrue(helper, storeOf(owner).rules().allow().stream().map(Object::toString).toList()
                     .equals(List.of("drop(minecraft:emerald)")), "the remembered row: " + storeOf(owner).rules().allow());
-            List<String> stale = runAs(owner, "numen consent deny 987654321");
+            List<String> stale = runAs(owner, "zbot consent deny 987654321");
             Checks.assertTrue(helper, stale.stream().anyMatch(m -> m.contains("No pending consent request")),
                     "answering a missing request did not say so: " + stale);
             CompanionFactory.despawn(level.getServer(), companion);
@@ -705,7 +705,7 @@ public class PermissionGameTests {
         BlockPos chest = chestWithDiamonds(helper, chestRel, 3);
         NumenPlayer companion = spawnAt(helper, "gametest_borrower", new BlockPos(4, 2, 5), false);
         ServerPlayer owner = presentPlayer(helper, companion, "gametest_lender");
-        runAs(owner, "numen permission rules add ask take(*)");
+        runAs(owner, "zbot permission rules add ask take(*)");
         ToolRun[] calls = new ToolRun[2];
         int[] step = {0};
         helper.runAfterDelay(5, () -> {
@@ -968,7 +968,7 @@ public class PermissionGameTests {
         level.setBlockAndUpdate(helper.absolutePos(naturalRel), Blocks.STONE.defaultBlockState());
         NumenPlayer companion = adopted(spawnAt(helper, "gametest_house_sitter", new BlockPos(4, 2, 5), true), owner);
 
-        List<String> added = runAs(owner, "numen permission rules add deny break(owner)");
+        List<String> added = runAs(owner, "zbot permission rules add deny break(owner)");
         Checks.assertTrue(helper, added.stream().anyMatch(m -> m.contains("Added to deny")), "the row was not added: " + added);
 
         ToolRun[] calls = new ToolRun[2];
@@ -1220,7 +1220,7 @@ public class PermissionGameTests {
         level.setBlockAndUpdate(helper.absolutePos(stoneRel), Blocks.STONE.defaultBlockState());
         NumenPlayer companion = spawnAt(helper, "gametest_tallier", new BlockPos(4, 2, 5), true);
         ServerPlayer owner = presentOwner(helper, companion, "gametest_bookkeeper");
-        runAs(owner, "numen permission rules add deny break(minecraft:dirt)");
+        runAs(owner, "zbot permission rules add deny break(minecraft:dirt)");
         ToolRun[] calls = new ToolRun[2];
         int[] step = {0};
         helper.runAfterDelay(5, () -> {
@@ -1246,7 +1246,7 @@ public class PermissionGameTests {
             int allowed = store.hitsOf(com.dwinovo.numen.api.permission.Layers.FACTORY,
                     com.dwinovo.numen.permission.Verdict.Kind.ALLOW, factoryRule).count();
             Checks.assertTrue(helper, denied >= 1 && allowed >= 1, "the ledger missed the live questions: " + denied + "/" + allowed);
-            List<String> lines = String.join("\n", runAs(owner, "numen permission rules list")).lines().toList();
+            List<String> lines = String.join("\n", runAs(owner, "zbot permission rules list")).lines().toList();
             Checks.assertTrue(helper, lines.stream().anyMatch(l -> l.contains("1. break(minecraft:dirt)")
                             && l.contains(denied + " hit(s)")),
                     "the list does not show the owner's row with its hits: " + lines);
@@ -1291,7 +1291,7 @@ public class PermissionGameTests {
                     if (pending != null) {
                         var item = pending.items().get(0);
                         Checks.assertTrue(helper, item.name().getString().equals(
-                                        "/numen permission rules add allow break(owner & minecraft:wheat)")
+                                        "/zbot permission rules add allow break(owner & minecraft:wheat)")
                                         && item.remember() == null,
                                 "the card is not the command she cannot run herself, or can be remembered: " + item);
                         Checks.assertTrue(helper, storeOf(owner).rules().allow().isEmpty(), "written before the owner answered");
@@ -1323,7 +1323,7 @@ public class PermissionGameTests {
                 case 5 -> {
                     if (pending != null) {
                         Checks.assertTrue(helper, pending.items().get(0).name().getString().startsWith(
-                                        "/numen permission rules remove deny 1")
+                                        "/zbot permission rules remove deny 1")
                                         && pending.items().get(0).name().getString().contains("break(owner & minecraft:chest)"),
                                 "the removal card: " + pending.items());
                         desk(companion).answer(pending.id(),
@@ -1363,7 +1363,7 @@ public class PermissionGameTests {
                             && store.rows(com.dwinovo.numen.permission.Verdict.Kind.ASK).get(0).source()
                             == com.dwinovo.numen.api.permission.PermissionStore.Source.HER,
                     "the ask row she added is missing");
-            String listed = String.join("\n", runAs(owner, "numen permission rules list"));
+            String listed = String.join("\n", runAs(owner, "zbot permission rules list"));
             Checks.assertTrue(helper, listed.contains("she added it: harvest the farm"),
                     "the owner's list does not mark her rows: " + listed);
             CompanionFactory.despawn(level.getServer(), companion);

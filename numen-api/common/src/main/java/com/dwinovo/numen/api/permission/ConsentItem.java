@@ -54,7 +54,7 @@ public record ConsentItem(Verb kind, BlockPos pos, int entityId, String subject,
 
     /**
      * 她要改主人规则的一条征询:放宽(加 allow)与删行她自己不能做,主人点头才写。卡上就写成她没法自己跑的那条命令
-     * ({@code /numen permission rules add allow …}),主人看得懂,也能自己敲。不能"允许并记住"。
+     * ({@code /zbot permission rules add allow …}),主人看得懂,也能自己敲。不能"允许并记住"。
      *
      * @param line   不带前导 {@code /} 的整行命令,如 {@code numen permission rules add allow break(owner)}
      * @param detail 命令本身说不清的补一句给主人看(删第几行,那一行是什么);没有为空串

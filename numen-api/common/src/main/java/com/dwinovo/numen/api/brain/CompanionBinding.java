@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /**
  * 给她换一项绑定({@link Slot}:档案、人设、声线)的唯一入口:面板的编辑卡({@link OwnerInput.Bind})、
- * {@code /numen companion} 命令和召唤时一并定下的绑定({@code SummonSetup})都走这里。条目要在主人看得到、没被他关掉的库里({@link Library#find});绑的是哪一条记进她的
+ * {@code /zbot companion} 命令和召唤时一并定下的绑定({@code SummonSetup})都走这里。条目要在主人看得到、没被他关掉的库里({@link Library#find});绑的是哪一条记进她的
  * 绑定({@link CompanionLoop#bind})。不绑({@code entry == null})是回到没配的样子:没有声线就不出声。皮肤不在这里——它不是库条目,
  * 换皮肤走 {@code Wardrobe}。
  *

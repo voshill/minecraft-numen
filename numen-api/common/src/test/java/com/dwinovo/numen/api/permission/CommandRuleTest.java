@@ -174,7 +174,7 @@ class CommandRuleTest {
             assertTrue(bare.judge(run(line), null).allowed(), "出厂放行 /" + line);
         }
         for (String line : List.of("setblock 0 64 0 stone", "give @s diamond", "tp 0 64 0",
-                "numen player summon Aria")) {
+                "zbot player summon Aria")) {
             Verdict verdict = bare.judge(run(line), null);
             assertTrue(verdict.asks(), "没有规则说到的照旧问 /" + line);
             assertNull(verdict.rule(), "问它的不是哪一行出厂规则 /" + line);

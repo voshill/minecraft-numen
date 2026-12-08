@@ -25,13 +25,13 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
- * {@code /numen token}:主人给自己发、列、作废远程端点的令牌。令牌只认发它的人名下的同伴,
+ * {@code /zbot token}:主人给自己发、列、作废远程端点的令牌。令牌只认发它的人名下的同伴,
  * 命令没有"替别人发"的写法,所以不需要另一套权限判断。
  *
  * <pre>
- *   /numen token create &lt;brain|channel&gt; [all|&lt;同伴&gt;] [&lt;天数&gt;]   发一张;明文只显示这一次
- *   /numen token list                                         列出我的令牌
- *   /numen token revoke &lt;编号&gt;                                作废一张,用它的会话随即断开
+ *   /zbot token create &lt;brain|channel&gt; [all|&lt;同伴&gt;] [&lt;天数&gt;]   发一张;明文只显示这一次
+ *   /zbot token list                                         列出我的令牌
+ *   /zbot token revoke &lt;编号&gt;                                作废一张,用它的会话随即断开
  * </pre>
  */
 public final class TokenCommands {

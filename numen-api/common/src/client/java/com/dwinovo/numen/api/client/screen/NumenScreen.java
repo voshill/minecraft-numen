@@ -382,7 +382,7 @@ public final class NumenScreen extends Screen {
         Minecraft.getInstance().gui.setScreen(new NumenScreen(Conversations.instance().of(uuid)));
     }
 
-    /** {@code /numen settings} 入口:直接落在设置页(全局配置与同伴无关,空面板也能用)。 */
+    /** {@code /zbot settings} 入口:直接落在设置页(全局配置与同伴无关,空面板也能用)。 */
     public static void openSettings() {
         var entries = NumenRoster.instance().entries();
         NumenScreen screen = new NumenScreen(

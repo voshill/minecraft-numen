@@ -28,13 +28,13 @@ import java.util.concurrent.CompletableFuture;
  * 读成会话和同伴、把结果说给他听。
  *
  * <pre>
- *   /numen group invite &lt;会话&gt; &lt;她&gt;    把她拉进会话(拉进第二只就成了群)
- *   /numen group remove &lt;会话&gt; &lt;她&gt;    把她移出会话
- *   /numen group rename &lt;会话&gt; &lt;名字&gt;  给会话起名
- *   /numen group dissolve &lt;会话&gt;         解散
- *   /numen chat &lt;会话&gt;                  聊天栏切进会话({@link ChatRoutes})
- *   /numen chat                         切回公屏
- *   /numen chat &lt;会话&gt; &lt;话&gt;            只对会话说这一句
+ *   /zbot group invite &lt;会话&gt; &lt;她&gt;    把她拉进会话(拉进第二只就成了群)
+ *   /zbot group remove &lt;会话&gt; &lt;她&gt;    把她移出会话
+ *   /zbot group rename &lt;会话&gt; &lt;名字&gt;  给会话起名
+ *   /zbot group dissolve &lt;会话&gt;         解散
+ *   /zbot chat &lt;会话&gt;                  聊天栏切进会话({@link ChatRoutes})
+ *   /zbot chat                         切回公屏
+ *   /zbot chat &lt;会话&gt; &lt;话&gt;            只对会话说这一句
  * </pre>
  *
  * <p>会话写它的名字(单聊就是她的名字)或 id。名字带空格或不是英文字母的要加引号。
@@ -46,7 +46,7 @@ public final class ConversationCommands {
 
     private ConversationCommands() {}
 
-    /** {@code /numen group …}。 */
+    /** {@code /zbot group …}。 */
     public static LiteralArgumentBuilder<CommandSourceStack> group() {
         return Commands.literal("group")
                 .then(Commands.literal("invite").then(conversation().then(CompanionArgument.of(COMPANION)
@@ -58,7 +58,7 @@ public final class ConversationCommands {
                 .then(Commands.literal("dissolve").then(conversation().executes(ConversationCommands::dissolve)));
     }
 
-    /** {@code /numen chat …}。 */
+    /** {@code /zbot chat …}。 */
     public static LiteralArgumentBuilder<CommandSourceStack> chat() {
         return Commands.literal("chat")
                 .executes(ConversationCommands::leave)

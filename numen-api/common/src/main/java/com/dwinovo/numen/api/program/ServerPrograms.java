@@ -22,7 +22,7 @@ import java.util.function.Consumer;
 
 /**
  * 在服务端跑她的 Lua 程序的<b>唯一入口</b>:她的大脑({@link LocalPrograms})、管理员的
- * {@code /numen drive <同伴> <程序>}、重启后接回她手上那件活(记下的那一行 Lua 再跑一遍)、GameTest 与单测都经它。
+ * {@code /zbot drive <同伴> <程序>}、重启后接回她手上那件活(记下的那一行 Lua 再跑一遍)、GameTest 与单测都经它。
  *
  * <h2>谁做什么</h2>
  * <ul>
@@ -157,7 +157,7 @@ public final class ServerPrograms {
     }
 
     /**
-     * 服务端自己起的一段程序(管理员的 {@code /numen drive}、重启后再跑的那一行):用她的模块;
+     * 服务端自己起的一段程序(管理员的 {@code /zbot drive}、重启后再跑的那一行):用她的模块;
      * 它调的客户端函数照样向她的主人的客户端发反向请求(主人不在线就是一条失败)。整张回执经 {@code receipt} 交回一次。
      *
      * @param tag 程序编号的前缀,日志里认它

@@ -29,17 +29,20 @@ public final class PublicCommands {
     private PublicCommands() {
     }
 
-    /** 挂进命令树。公共模式没开时,这些命令只会回一句"本服没有公共 AI"。 */
+    /** 挂进命令树:这几格和玩家的管理指令同住在 {@code /zbot} 下。公共模式没开时,它们只会回一句"本服没有公共 AI"。 */
     public static void graft(CommandDispatcher<CommandSourceStack> dispatcher) {
-        var root = Commands.literal("zbot")
-                .then(Commands.literal("status").executes(PublicCommands::status))
-                .then(Commands.literal("setup").requires(PublicCommands::admin).executes(PublicCommands::setup))
-                .then(Commands.literal("stop").requires(PublicCommands::admin).executes(PublicCommands::stop))
-                .then(Commands.literal("remove").requires(PublicCommands::admin).executes(PublicCommands::remove))
-                .then(Commands.literal("ask").requires(PublicCommands::admin)
+        com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
+                Commands.literal("status").executes(PublicCommands::status));
+        com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
+                Commands.literal("setup").requires(PublicCommands::admin).executes(PublicCommands::setup));
+        com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
+                Commands.literal("stop").requires(PublicCommands::admin).executes(PublicCommands::stop));
+        com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
+                Commands.literal("remove").requires(PublicCommands::admin).executes(PublicCommands::remove));
+        com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
+                Commands.literal("ask").requires(PublicCommands::admin)
                         .then(Commands.argument("text", StringArgumentType.greedyString())
                                 .executes(ctx -> ask(ctx, StringArgumentType.getString(ctx, "text")))));
-        com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher, root);
     }
 
     private static boolean admin(CommandSourceStack source) {

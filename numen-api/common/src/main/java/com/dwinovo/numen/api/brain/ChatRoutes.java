@@ -15,7 +15,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 一位玩家的聊天栏此刻通向哪里:公屏,或者他的一个会话({@code /numen chat <会话>} 切进去,{@code /numen chat} 切回来)。
+ * 一位玩家的聊天栏此刻通向哪里:公屏,或者他的一个会话({@code /zbot chat <会话>} 切进去,{@code /zbot chat} 切回来)。
  * 切进会话以后聊天栏打的字不广播,进这个会话——只有他自己看得到,带 {@code [会话名]};会话里 {@code @} 谁谁醒、
  * 不 {@code @} 全体醒,由服务端照面板同一套规则解析({@link Conversations#say})。这是面板左栏点中一个会话的另一种按法,
  * 成员表还是 {@link Conversations} 那一张,这里只记"这位玩家切进了哪个会话的 id"。

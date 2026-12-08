@@ -44,7 +44,7 @@ abstract class Scenario {
     @AfterEach
     void leave() throws Exception {
         for (Companion companion : companions) {
-            companion.owner.command("numen player despawn " + companion.name);
+            companion.owner.command("zbot player despawn " + companion.name);
         }
         // 遣散不一定当场落地(Paper 上她走的是异步的离场):等她真离开玩家列表,下一个场景才能用同一个名字
         for (Companion companion : companions) {
@@ -72,10 +72,10 @@ abstract class Scenario {
         int mark = owner.mark();
         // 先记下再等回话:等不到回话的场景收场时也要把她遣散,否则同名的她留在服务端,拖累后面的场景
         companions.add(new Companion(owner, her));
-        owner.command("numen player summon " + her);
+        owner.command("zbot player summon " + her);
         owner.await(mark, m -> m.text().contains(her) && (m.text().contains("Summoned") || m.text().contains("召唤了")), WAIT, "召唤的回话");
         mark = owner.mark();
-        owner.command("numen companion " + her + " profile " + SPEC.modelProfile());
+        owner.command("zbot companion " + her + " profile " + SPEC.modelProfile());
         owner.await(mark, m -> m.text().contains(SPEC.modelProfile()), WAIT, "绑定档案的回话");
     }
 

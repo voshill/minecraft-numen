@@ -92,7 +92,7 @@ public final class NumenContent {
                 numen.registerGear(new com.dwinovo.numen.gear.VanillaArmor()));
         registerReflexes();
         enlistReflexRoster();
-        // 寻路调试开关挂在 /numen 下
+        // 寻路调试开关挂在 /zbot 下
         com.dwinovo.numen.api.NumenPlugins.register(com.dwinovo.numen.api.NumenPlugins.NUMEN, NEEDS_RESTART, numen ->
                 numen.command(com.dwinovo.numen.debug.PathCommands.verb()));
         Constants.LOG.info("[numen-content] registered {} tool(s), {} task type(s); survival chains enabled",

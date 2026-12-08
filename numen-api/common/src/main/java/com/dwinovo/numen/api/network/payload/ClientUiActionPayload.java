@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Server → Client: ask the receiving owner's client to perform a local UI action.
- * The {@code /numen} command tree lives entirely on the server now (so it
+ * The {@code /zbot} command tree lives entirely on the server now (so it
  * doesn't collide with the client-side command dispatcher), but a couple of its
  * verbs — opening the settings GUI, clearing the conversation loops — are
  * inherently client-local. The server command just fires this packet at the

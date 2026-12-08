@@ -98,7 +98,7 @@ public final class Companions {
     }
 
     /**
-     * <b>玩家召唤的唯一入口</b>:召唤卡与 {@code /numen player summon} 都走这里,谁都能召唤,只要一个名字,不设任何前提。
+     * <b>玩家召唤的唯一入口</b>:召唤卡与 {@code /zbot player summon} 都走这里,谁都能召唤,只要一个名字,不设任何前提。
      * 名字要合 Minecraft 的命名规则、不能撞上在线的别人;每人最多养几只是服主在 {@code server.json} 里设的(缺省不限)——
      * 再召唤自己已有的同名同伴是叫醒她,不占名额。召唤成了把新名册推给他。
      *
@@ -639,7 +639,7 @@ public final class Companions {
     }
 
     /**
-     * <b>遣散的唯一入口</b>:面板 ✕ 与 {@code /numen player despawn} 都走这里,调用方只管验归属、挑出是哪几只。
+     * <b>遣散的唯一入口</b>:面板 ✕ 与 {@code /zbot player despawn} 都走这里,调用方只管验归属、挑出是哪几只。
      * 活着的身体像死亡一样把身上的一切掉在脚下再离场;休眠的没有身体可掉,{@code .dat} 留着东西但再没人重建它。
      * 最后一次除名、一次推送。
      */
