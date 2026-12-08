@@ -74,6 +74,8 @@ public final class Driver implements Segment {
     /** 路过这个目标,不停下。 */
     private final boolean passing;
     private final Watchdog watchdog = new Watchdog();
+    private final PlacementProgress placementProgress = new PlacementProgress();
+    private int checkedEdits;
     /** 规划那一半:搜索、路线、接续、总预算、记忆、收场的判断。 */
     private final Trip trip;
     private final Course course;
@@ -103,6 +105,7 @@ public final class Driver implements Segment {
      */
     Driver(Rig rig, Goal goal, RouteSpec spec, int budget, Route seed, boolean passing, SearchClock clock) {
         this.rig = rig;
+        this.checkedEdits = rig.ledger.entries().size();
         this.spec = spec;
         this.trip = new Trip(new Eyes(), rig.who, rig.journal, goal, spec, budget, clock);
         this.course = trip.course();
@@ -229,6 +232,20 @@ public final class Driver implements Segment {
             return state;
         }
         drive();
+        if (state == State.RUNNING) {
+            placementProgress.observe(rig.entity.position(), false);
+            List<EditLedger.Entry> edits = rig.ledger.entries();
+            while (checkedEdits < edits.size()) {
+                if (placementProgress.observe(rig.entity.position(), edits.get(checkedEdits++) instanceof EditLedger.Placed)) {
+                    BlockPos cell = rig.entity.blockPosition();
+                    PathLog.info("{} 连续放料未推动身体,停止导航 {}", rig.who, cell);
+                    halt(new Halt.Blocked(new Blockage(cell, rig.world().getBlockState(cell),
+                            step == null ? com.dwinovo.numen.pathing.plan.MoveKind.WALK : step.planned().kind(),
+                            null, Blockage.Hitch.STUCK)));
+                    break;
+                }
+            }
+        }
         return state;
     }
 
@@ -657,6 +674,7 @@ public final class Driver implements Segment {
         state = State.HALTED;
         trip.abandon();
         rig.keys.releaseAll();
+        rig.mouse.release();
     }
 
     private double horizontalSpeedSqr() {

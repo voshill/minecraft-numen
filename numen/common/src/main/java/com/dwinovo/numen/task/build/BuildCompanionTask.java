@@ -140,6 +140,17 @@ public final class BuildCompanionTask extends AbstractCompanionTask<BuildTaskRec
         this.show = new BuildShowmanship(player, inv);
     }
 
+    @Override
+    protected com.dwinovo.numen.pathing.spec.PositionCosts navigationProtection() {
+        var cells = com.dwinovo.numen.pathing.spec.PositionCosts.builder();
+        // 只保护本次施工图;其他玩家已有的方块仍完全由统一权限层决定。
+        for (var target : r.targets) {
+            cells.forbid(com.dwinovo.numen.pathing.spec.PositionCosts.Use.DIG, target.pos().asLong());
+            cells.forbid(com.dwinovo.numen.pathing.spec.PositionCosts.Use.PLACE, target.pos().asLong());
+        }
+        return cells.build();
+    }
+
     /** 按她此刻站的地方数这件活的每一格。 */
     private BuildSurvey survey() {
         return new BuildSurvey(player, r, rules, inv);

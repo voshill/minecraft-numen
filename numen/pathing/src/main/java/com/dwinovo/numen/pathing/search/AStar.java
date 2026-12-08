@@ -159,7 +159,8 @@ public final class AStar {
 
     /** 在当前线程上跑完一次搜索;{@code cancelled} 在每展开一个节点前问一次。 */
     public static SearchResult run(Search search, BooleanSupplier cancelled) {
-        return run(search, WEIGHT, cancelled);
+        // 步行降低贪心权重以减少绕路;飞行保持原来的路线选择,避免改变起降轨迹。
+        return run(search, search.model().body().mobility().mayFly() ? WEIGHT : 2, cancelled);
     }
 
     /** 同上,开放集按 {@code g + weight·h} 排:权重 1 时估价是下界,交出的路线最优(标准答案求解器用)。 */

@@ -21,6 +21,8 @@ public final class MoveToTaskRecord extends TaskRecord<Walked> {
     public final Travel travel;
     /** 坐在船上可以驾船过去;不可以(动手的活替自己走路)就只走路,坐着任何载具都要先下来。 */
     public final boolean sailing;
+    /** 子活的施工保护范围,不是玩家归属权限。 */
+    public com.dwinovo.numen.pathing.spec.PositionCosts protectedCells = com.dwinovo.numen.pathing.spec.PositionCosts.EMPTY;
 
     public MoveToTaskRecord(ServerCall source, Arrival arrival, Travel travel) {
         super(source, source.her().level().getGameTime() + BUDGET_TICKS);

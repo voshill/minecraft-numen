@@ -145,7 +145,8 @@ public final class MoveToCompanionTask extends AbstractCompanionTask<MoveToTaskR
             sail();
             return;
         }
-        nav = Trip.to(player, destination.goal(), Walking.spec(player.level()), destination.toward());
+        nav = Trip.to(player, destination.goal(), Walking.spec(player.level()).edit()
+                .positions(r.protectedCells).build(), destination.toward());
         if (r.travel != Travel.WALK) {
             nav.travelling(r.travel, admission);
         }

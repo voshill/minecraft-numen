@@ -484,9 +484,16 @@ public abstract class AbstractCompanionTask<R extends TaskRecord<V>, V>
      * 接着调;走完(到了、走不到、超时)返回那一趟的回执,走不到时失败原因与类型已抄在这件活上({@link #lastFailure()})。
      * 走路的账(挖了什么、放了什么、问过主人什么)归这件活,回执末尾说一次。
      */
+    /** 一件施工任务正在完成的图纸不能被它自己的导航拆掉;普通任务没有额外约束。 */
+    protected com.dwinovo.numen.pathing.spec.PositionCosts navigationProtection() {
+        return com.dwinovo.numen.pathing.spec.PositionCosts.EMPTY;
+    }
+
     protected final TaskResult walkTo(Arrival to) {
         if (walker == null) {
-            walker = new MoveToCompanionTask(player, MoveToTaskRecord.errand(r, player.level().getGameTime(), to));
+            MoveToTaskRecord walk = MoveToTaskRecord.errand(r, player.level().getGameTime(), to);
+            walk.protectedCells = navigationProtection();
+            walker = new MoveToCompanionTask(player, walk);
         }
         TaskResult done = runChild(walker);
         if (done != null) {
