@@ -135,6 +135,8 @@ public final class AStar {
     private double segmentEnd;
     /** 搜到的终点在目标里(不是这一段的终点)。 */
     private boolean reachedGoal;
+    /** 选中的目标成员的到达价,与路程价一起比较路线。 */
+    private double arrivalCost;
     /** 取出候选时一共做了几次精确判断:表按它与展开数折算这次搜索想了多久。 */
     private int judged;
     // 边:从展开过的节点出去的每一步成立的走法,抬高估价时用
@@ -159,16 +161,53 @@ public final class AStar {
 
     /** 在当前线程上跑完一次搜索;{@code cancelled} 在每展开一个节点前问一次。 */
     public static SearchResult run(Search search, BooleanSupplier cancelled) {
-        // 步行降低贪心权重以减少绕路;飞行保持原来的路线选择,避免改变起降轨迹。
-        return run(search, search.model().body().mobility().mayFly() ? WEIGHT : 2, cancelled);
+        boolean flying = search.model().body().mobility().mayFly();
+        SearchClock.Timer timer = search.deadline().start();
+        AStar first = new AStar(search, flying ? WEIGHT : 2);
+        SearchResult found = first.run(cancelled, timer);
+        if (flying || !found.arrived() || found.route().alterations() == 0
+                || found.expanded() >= search.budget() || cancelled.getAsBoolean()
+                || timer.up(found.expanded(), first.judged)) {
+            return found;
+        }
+        // 加权搜索可能先交出更贵的挖搭路线。只对这类完整解用剩余预算核对现成通路;
+        // 不交出探测的半程、不采用它的学习结果,也不把禁止挖搭变成身体的权限。
+        // 改善路线的节点预算按原搜索的四倍定,至少64且至多4096;近处的挖掘不能为找绕路扫完整片地面。
+        int improvementBudget = (int) Math.min(4096L, Math.max(64L, found.expanded() * 4L));
+        int remaining = Math.min(improvementBudget, search.budget() - found.expanded());
+        CostModel walking = search.model().withSpec(search.model().spec().edit().changes(false).build());
+        Search probe = new Search(search.view(), walking, search.start(), search.goal(), remaining, search.favoring(),
+                Double.POSITIVE_INFINITY, search.memory(), search.arrival(), search.air(), search.deadline());
+        AStar ground = new AStar(probe, 1);
+        SearchResult checked = ground.run(cancelled,
+                (expanded, judged) -> timer.up(found.expanded() + expanded, first.judged + judged));
+        if (cancelled.getAsBoolean()) {
+            return new SearchResult(SearchResult.Stop.CANCELLED, null, found.expanded() + checked.expanded(),
+                    found.breathless(), found.startEstimate(), null, null, combined(found.checks(), checked.checks()));
+        }
+        boolean better = checked.arrived()
+                && checked.route().cost() + ground.arrivalCost < found.route().cost() + first.arrivalCost - MIN_IMPROVEMENT;
+        return new SearchResult(found.stop(), better ? checked.route() : found.route(),
+                found.expanded() + checked.expanded(), found.breathless(), found.startEstimate(),
+                found.raised(), found.blocking(), combined(found.checks(), checked.checks()));
+    }
+
+    private static SearchResult.Checks combined(SearchResult.Checks first, SearchResult.Checks second) {
+        SearchResult.Checks sum = SearchResult.Checks.none();
+        for (int i = 0; i < sum.checked().length; i++) {
+            sum.checked()[i] = first.checked()[i] + second.checked()[i];
+            sum.refused()[i] = first.refused()[i] + second.refused()[i];
+            sum.dearer()[i] = first.dearer()[i] + second.dearer()[i];
+        }
+        return sum;
     }
 
     /** 同上,开放集按 {@code g + weight·h} 排:权重 1 时估价是下界,交出的路线最优(标准答案求解器用)。 */
     public static SearchResult run(Search search, double weight, BooleanSupplier cancelled) {
-        return new AStar(search, weight).run(cancelled);
+        return new AStar(search, weight).run(cancelled, search.deadline().start());
     }
 
-    private SearchResult run(BooleanSupplier cancelled) {
+    private SearchResult run(BooleanSupplier cancelled, SearchClock.Timer timer) {
         SearchView view = search.view();
         BlockPos startPos = search.start();
         Maneuver arrival = search.arrival();
@@ -178,7 +217,6 @@ public final class AStar {
             return new SearchResult(SearchResult.Stop.STRANDED, null, 0, false, Double.NaN, null, null, checks);
         }
         // 表在真开跑时才开始走:排队的时间不算这次搜索想了多久;估价的预计算算在里面
-        SearchClock.Timer timer = search.deadline().start();
         estimate = Estimate.of(view, model, goal, startPos, search.budget(), memory, search.favoring().floor());
         double startEstimate = estimate.at(startPos);
         if (!Double.isFinite(startEstimate)) {
@@ -251,6 +289,7 @@ public final class AStar {
                     open.push(current, nodes.g[current] + stopping);
                 } else {
                     reachedGoal = true;
+                    arrivalCost = stopping;
                     return current;
                 }
             } else if (current != start && nodes.air[current].held() <= 0 && estimate.base(cx, cy, cz) <= segmentEnd) {
