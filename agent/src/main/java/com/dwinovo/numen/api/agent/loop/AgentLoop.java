@@ -148,6 +148,19 @@ public final class AgentLoop {
         pump();
     }
 
+    /**
+     * 主人开口了:解开 {@link Hold.Release#OWNER_SPOKE} 解得开的那几种停牌,再推进一次。
+     *
+     * <p>自己收到的条目不经过这里——{@link #push} 按类型表自己认。这里给的是"话落成了别的事件"的场合:
+     * 公共 AI 没有真人主人,公屏上有人对她说话就是一个 {@code public_chat}(世界的事,不是主人那几行),
+     * 停牌要由发的那一方显式解开。
+     */
+    public void ownerSpoke() {
+        release(Hold.Release.OWNER_SPOKE);
+        announceHold();
+        pump();
+    }
+
     /** 游戏里此刻的时刻,创建条目的一方({@code GoalSteward})据它盖日期与钟点。 */
     public long dayTime() {
         return host.dayTime();

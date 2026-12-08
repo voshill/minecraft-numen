@@ -433,6 +433,15 @@ public final class CompanionLoop {
         loop.halt(HaltReason.OWNER_STOP);
     }
 
+    /**
+     * 主人开口了:解开停止键留下的停牌,再推进一次。
+     *
+     * <p>公共 AI 没有真人主人,公屏上有人对她说话就是"主人开口"({@link com.dwinovo.numen.api.publicbot.PublicChat})。
+     */
+    public void ownerSpoke() {
+        loop.ownerSpoke();
+    }
+
     /** 主人下线:作废在飞的回应、放弃未决调用并记下切断点,不叫停身体、不删目标、不清队列。 */
     public void ownerLeft() {
         loop.halt(HaltReason.DISCONNECT);

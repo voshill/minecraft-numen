@@ -66,6 +66,21 @@ public final class PublicControl {
         });
     }
 
+    /**
+     * 有人对她说话:解开停止键留下的停牌,并确认面板与状态行还接着。
+     *
+     * <p>公屏上的一句话在世界里是一件 {@code public_chat},不是"主人那几行",{@link com.dwinovo.numen.api.agent.loop.Hold}
+     * 不会自己认它;没有这一步,{@code /zbot stop} 之后她就再也开不了口。
+     */
+    public static void wake(MinecraftServer server) {
+        NumenPlayer body = PublicBot.body(server);
+        if (body == null) {
+            return;
+        }
+        configure(body);
+        CompanionLoops.get(body.getUUID()).ifPresent(CompanionLoop::ownerSpoke);
+    }
+
     /** 每具她的新身体都走一次,幂等。 */
     public static void configure(NumenPlayer body) {
         if (!PublicBot.is(body)) {

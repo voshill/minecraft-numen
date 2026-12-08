@@ -126,6 +126,7 @@ public final class PublicChat {
             }
         }
         attrs.put("mentioned", String.valueOf(mentioned));
+        PublicControl.wake(server);
         try {
             NumenEvents.emit(bot, EVENT, attrs, text, mentioned);
             return true;
