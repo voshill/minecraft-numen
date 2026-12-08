@@ -106,18 +106,18 @@ public final class PublicControl {
         });
     }
 
-    /** 她的话进公屏:发给所有真人玩家,装了小助手的玩家已经在面板里看到,不重复。 */
+    /**
+     * 她的话进公屏:所有玩家都看到。
+     *
+     * <p>发给玩家要经 {@link net.minecraft.server.players.PlayerList#broadcastSystemMessage};{@code MinecraftServer}
+     * 自己那个 {@code sendSystemMessage} 只往控制台写一行日志,玩家收不到——面板里有、公屏没有就是这么来的。
+     */
     public static void broadcast(MinecraftServer server, String said) {
         NumenPlayer body = PublicBot.body(server);
         String name = body != null ? body.getName().getString() : "bot";
         Component line = Component.translatable(
                 com.dwinovo.numen.api.data.ModLanguageData.Keys.PUBLIC_SAID, name, said);
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (!(p instanceof NumenPlayer) && !PublicPanel.canView(p)) {
-                p.sendSystemMessage(line);
-            }
-        }
-        server.sendSystemMessage(line);
+        server.getPlayerList().broadcastSystemMessage(line, false);
     }
 
     /**
