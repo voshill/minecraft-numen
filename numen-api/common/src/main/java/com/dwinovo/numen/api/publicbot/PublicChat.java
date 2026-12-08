@@ -126,14 +126,15 @@ public final class PublicChat {
             }
         }
         attrs.put("mentioned", String.valueOf(mentioned));
-        PublicControl.wake(server);
         try {
             NumenEvents.emit(bot, EVENT, attrs, text, mentioned);
-            return true;
         } catch (RuntimeException e) {
             com.dwinovo.numen.api.Constants.LOG.warn("[numen-public] 公屏消息没能交给她", e);
             return false;
         }
+        // 先让这句话进队列,再解停牌:解早了会在她手上还没这句话的时候先开一轮
+        PublicControl.wake(server);
+        return true;
     }
 
     /** 玩家下线:忘掉他的冷却。 */
