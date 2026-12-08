@@ -96,12 +96,6 @@ public final class PublicControl {
                     PublicStatus.onToolStarted(started.call());
                     return;
                 }
-                if (event instanceof LoopEvent.AssistantMessage message) {
-                    String said = message.turn().content() == null ? "" : message.turn().content().strip();
-                    if (!said.isEmpty()) {
-                        body.level().getServer().execute(() -> broadcast(body.level().getServer(), said));
-                    }
-                }
             });
         });
     }
@@ -118,6 +112,8 @@ public final class PublicControl {
         Component line = Component.translatable(
                 com.dwinovo.numen.api.data.ModLanguageData.Keys.PUBLIC_SAID, name, said);
         server.getPlayerList().broadcastSystemMessage(line, false);
+        com.dwinovo.numen.api.Constants.LOG.info("[numen-public] 发言已广播:{} 字符,{} 位真人玩家", said.length(),
+                server.getPlayerList().getPlayers().stream().filter(p -> !(p instanceof NumenPlayer)).count());
     }
 
     /**

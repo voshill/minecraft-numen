@@ -99,6 +99,7 @@ public class CommonClass {
         ToolRegistry.register(new com.dwinovo.numen.api.agent.tool.SkillTool());
         ToolRegistry.register(new com.dwinovo.numen.api.agent.tool.TodoTool());
         ToolRegistry.register(new com.dwinovo.numen.api.agent.tool.MemoryTool());
+        ToolRegistry.register(new com.dwinovo.numen.api.agent.tool.SayTool());
         Constants.LOG.info("[numen] registered {} tool(s)", ToolRegistry.size());
     }
 

@@ -29,6 +29,17 @@ class AgentLoopTest extends LoopHarness {
     private static final Cause NETWORK = Cause.of(Cause.NETWORK);
     private static final Cause UNBOUND = Cause.of(Cause.UNBOUND);
 
+    @Test
+    void toolSpeechDoesNotInsertAssistantBetweenCallAndResult() {
+        transcript.addAssistant(new AssistantTurn("", List.of(new LlmToolCall("say-1", "say", "{}")), null));
+        var call = transcript.lastMessage();
+        loop.speak("我现在去干活");
+        assertEquals(call, transcript.lastMessage());
+        assertEquals("我现在去干活", eventsOf(LoopEvent.AssistantMessage.class).get(0).turn().content());
+        transcript.addToolResult("say-1", ToolOutcome.success("spoken"));
+        assertInstanceOf(ConvoState.Msg.Tool.class, transcript.lastMessage());
+    }
+
     // ---- 外接大脑 ----
 
     @Nested

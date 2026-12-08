@@ -220,6 +220,11 @@ public final class AgentLoop {
         emit(new LoopEvent.AssistantMessage(lastRunId, turn));
     }
 
+    /** 工具调用本身已经在历史中记录了发言参数;只发输出事件,不在 tool call 与 result 之间插入 assistant。 */
+    public void speak(String text) {
+        emit(new LoopEvent.AssistantMessage(lastRunId, new AssistantTurn(text, List.of(), null)));
+    }
+
     /** 身体复活了。复活的叙事事件由调用方在这之前推进队列,解开后一起走。 */
     public void respawned() {
         release(Hold.Release.RESPAWN);

@@ -79,7 +79,8 @@ public final class PublicPanel {
 
             @Override
             public void said(UUID companion, String said, Venue venue, String conversation) {
-                // 她的话由公屏统一广播,面板不再单独收一遍
+                // 所有正式发言都走 Voice -> Link,不依赖身体出生时另挂一次订阅。
+                PublicControl.broadcast(server, said);
             }
 
             @Override

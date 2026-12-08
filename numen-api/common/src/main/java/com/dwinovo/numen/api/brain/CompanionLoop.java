@@ -553,6 +553,11 @@ public final class CompanionLoop {
         loop.said(new AssistantTurn(text, List.of(), null));
     }
 
+    /** 工具里的即时发言,参数已随工具调用存入历史。 */
+    public void sayDuringTool(String text) {
+        loop.speak(text);
+    }
+
     /**
      * 身体死了:内核冻结,收件箱照收,死亡的叙事作为急件进收件箱——她关于自己处境的认知几乎每一条都作废了(手上的任务没了、血量装备全变了),
      * 这不分"任务中死"还是"空闲死",所以这里没有任何判据。先停牌再入队:反过来这条急件会在停牌之前把她叫醒,开一轮模型调用再被作废。
