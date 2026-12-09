@@ -40,12 +40,8 @@ public final class PublicControl {
         if (e == null) {
             return;
         }
-        if (e.getValue().removed()) {
-            com.dwinovo.numen.api.Constants.LOG.warn("[numen-public] 公共 AI {} 处于移除状态:{}",
-                    e.getValue().name(), e.getValue().removedFor());
-            return;
-        }
         Companions.respawnAllOwnedBy(server, PublicOwner.UUID);
+        server.execute(() -> PublicTeam.of(server).restoreDesired());
     }
 
     /** 在 {@code at} 处建一位公共 AI;已经有一位就直接召回她。 */
@@ -74,12 +70,8 @@ public final class PublicControl {
      * 不会自己认它;没有这一步,{@code /zbot stop} 之后她就再也开不了口。
      */
     public static void wake(MinecraftServer server) {
-        NumenPlayer body = PublicBot.body(server);
-        if (body == null) {
-            return;
-        }
-        configure(body);
-        CompanionLoops.get(body.getUUID()).ifPresent(CompanionLoop::ownerSpoke);
+        var brain = PublicTeam.of(server).brainId();
+        if (brain != null) CompanionLoops.get(brain).ifPresent(CompanionLoop::ownerSpoke);
     }
 
     /** 每具她的新身体都走一次,幂等。 */
@@ -113,8 +105,8 @@ public final class PublicControl {
     public static void broadcast(MinecraftServer server, String said) {
         said = chatText(said);
         if (said.isBlank()) return;
-        NumenPlayer body = PublicBot.body(server);
-        String name = body != null ? body.getName().getString() : "bot";
+        var entry = PublicBot.entry(server);
+        String name = entry == null ? "bot" : entry.getValue().name();
         Component line = Component.translatable(
                 "chat.type.text", name, said);
         server.getPlayerList().broadcastSystemMessage(line, false);
@@ -129,16 +121,18 @@ public final class PublicControl {
      * <p>打断不是关机:再在公屏上说一句就派新活。理由随 {@code server_message} 交给她,免得她原样重跑。
      */
     public static boolean stop(MinecraftServer server, String who, String reason) {
+        var team = PublicTeam.of(server);
         NumenPlayer body = PublicBot.body(server);
-        if (body == null) {
-            return false;
-        }
-        java.util.Optional<CompanionLoop> brain = CompanionLoops.get(body.getUUID());
+        if (body == null) body = team.members().stream().map(e -> NumenPlayer.findByUuid(server, e.getKey()))
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        if (body == null || team.brainId() == null) return false;
+        java.util.Optional<CompanionLoop> brain = CompanionLoops.get(team.brainId());
         if (brain.isEmpty()) {
             return false;
         }
         CompanionLoop loop = brain.get();
         loop.abort();
+        PublicTeam.of(server).stopAll();
         int dropped = loop.inbox()
                 .takeEntries(System.currentTimeMillis(), server.overworld().getOverworldClockTime()).size();
         PublicStatus.clear();

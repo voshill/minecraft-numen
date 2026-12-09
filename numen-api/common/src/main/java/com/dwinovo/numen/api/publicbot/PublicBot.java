@@ -22,10 +22,9 @@ public final class PublicBot {
 
     /** 虚拟主人名下的那一条登记(只取第一条)。 */
     public static Map.Entry<UUID, CompanionRegistry.Entry> entry(MinecraftServer server) {
-        for (Map.Entry<UUID, CompanionRegistry.Entry> e : CompanionRegistry.get(server).ownedBy(PublicOwner.UUID)) {
-            return e;
-        }
-        return null;
+        UUID brain = PublicTeam.of(server).brainId();
+        CompanionRegistry.Entry entry = brain == null ? null : CompanionRegistry.get(server).find(brain);
+        return entry == null ? null : Map.entry(brain, entry);
     }
 
     /** 她的身体;不在世界里(没建过、被收回、还没醒来)时为 {@code null}。 */

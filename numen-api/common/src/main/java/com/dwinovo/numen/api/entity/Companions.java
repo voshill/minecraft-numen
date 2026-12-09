@@ -454,6 +454,11 @@ public final class Companions {
                 ? "这个世界开着 keepInventory,背包里的东西还在你身上。"
                 : "背包里的东西按原版规则掉在了死亡地点。");
         String diedOf = cause;
+        if (com.dwinovo.numen.api.publicbot.PublicBot.is(body)
+                && com.dwinovo.numen.api.publicbot.PublicTeam.of(server).worker(uuid)) {
+            com.dwinovo.numen.api.event.NumenEvents.emit(body,
+                    com.dwinovo.numen.api.agent.inbox.EventTypes.DEATH, null, diedOf + "; " + where, true);
+        }
         com.dwinovo.numen.api.brain.CompanionLoops.get(uuid).ifPresent(brain -> brain.onDied(diedOf, where));
         CompanionEvents.fire(CompanionEvent.DEATH, body);   // 不发工具结果:那条 tool_call 已由死因结算
         AWAITING_RESPAWN.add(body);

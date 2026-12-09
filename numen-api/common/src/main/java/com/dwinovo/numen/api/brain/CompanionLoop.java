@@ -105,7 +105,15 @@ public final class CompanionLoop {
     public record Parts(UUID companion, Home home, Executor main, Mind mind, ProgramHost programs, ToolBook tools,
                         Supplier<NumenPlayer> body, Supplier<BodySnapshot> snapshot, Supplier<HaltReason> absent,
                         BooleanSupplier ownerOnline, BooleanSupplier driving, IntSupplier initiative,
-                        Function<String, String> persona, LongSupplier dayTime, LongSupplier gameTime, Rooms rooms) {}
+                        Function<String, String> persona, LongSupplier dayTime, LongSupplier gameTime, Rooms rooms, Supplier<String> extraRuntime) {
+        public Parts(UUID companion, Home home, Executor main, Mind mind, ProgramHost programs, ToolBook tools,
+                     Supplier<NumenPlayer> body, Supplier<BodySnapshot> snapshot, Supplier<HaltReason> absent,
+                     BooleanSupplier ownerOnline, BooleanSupplier driving, IntSupplier initiative,
+                     Function<String,String> persona, LongSupplier dayTime, LongSupplier gameTime, Rooms rooms) {
+            this(companion, home, main, mind, programs, tools, body, snapshot, absent, ownerOnline, driving,
+                    initiative, persona, dayTime, gameTime, rooms, () -> "");
+        }
+    }
 
     private static final String CHAT = "chat.jsonl";
     private static final String INBOX = "inbox.jsonl";
@@ -179,7 +187,7 @@ public final class CompanionLoop {
         this.tokens = new TokenLedger(companion, new JsonDoc(home.file(STATS), JsonDoc.Format.of(1), home.io()));
         this.compactor = new Compactor(companion.toString(), convo, log, () -> parts.mind().endpoint(providerId));
         this.loop = new AgentLoop(companion.toString(), new Model(), tools, convo, queue, compactor, new Host());
-        this.goals = new GoalSteward(companion.toString(), loop, convo, queue, runtime::xml,
+        this.goals = new GoalSteward(companion.toString(), loop, convo, queue, this::runtimeState,
                 runtime::bodyOnFiniteTask, this::persistGoal, readGoal());
         loop.subscribe(tokens::on);
         loop.subscribe(compactor::on);
@@ -318,7 +326,7 @@ public final class CompanionLoop {
 
     /** 下一次请求里 {@code <runtime_state>} 此刻的样子(只读,每次现算,不入历史)。 */
     public String runtimeState() {
-        return runtime.xml();
+        return runtime.xml() + parts.extraRuntime().get();
     }
 
     /** 订阅循环事件:界面、记账之外的人(推给主人客户端的那一层)在这里接。 */
@@ -566,6 +574,12 @@ public final class CompanionLoop {
      * @param where 死在哪、身上的东西怎么处置了,说给她听
      */
     public void onDied(String cause, String where) {
+        var server = com.dwinovo.numen.api.platform.ServerLifecycle.running();
+        if (server != null && com.dwinovo.numen.api.publicbot.PublicTeam.of(server).contains(companion)) {
+            loop.push(List.of(NumenEvents.entry(parts.dayTime().getAsLong(), EventTypes.DEATH,
+                    java.util.Map.of("body_id", companion.toString()), cause + "; " + where, System.currentTimeMillis(), true)));
+            return;
+        }
         loop.halt(HaltReason.DEATH, cause);
         loop.push(List.of(NumenEvents.entry(parts.dayTime().getAsLong(), EventTypes.DEATH, null,
                 "你刚才死了(" + cause.replace('<', '(').replace('>', ')') + ")。" + where,
@@ -583,6 +597,12 @@ public final class CompanionLoop {
      * 先停牌再入队:反过来这条急件会在停牌之前把她叫醒,开一轮模型调用再被作废。
      */
     public void onRemoved(String reason) {
+        var server = com.dwinovo.numen.api.platform.ServerLifecycle.running();
+        if (server != null && com.dwinovo.numen.api.publicbot.PublicTeam.of(server).contains(companion)) {
+            loop.push(List.of(NumenEvents.entry(parts.dayTime().getAsLong(), EventTypes.REMOVED,
+                    java.util.Map.of("body_id", companion.toString()), reason, System.currentTimeMillis(), true)));
+            return;
+        }
         loop.halt(HaltReason.REMOVED, reason);
         loop.push(List.of(NumenEvents.entry(parts.dayTime().getAsLong(), EventTypes.REMOVED, null,
                 "你的身体被服务器上的管理员或插件请出去了(" + reason.replace('<', '(').replace('>', ')')
@@ -814,7 +834,7 @@ public final class CompanionLoop {
         public ModelRequest turnRequest() {
             // 这一轮用的端点和日志里最后记下的不同,就在日志里记一条换了模型 / 换了档位
             log.noteEndpoint(parts.mind().endpoint(providerId));
-            return AgentRequestContext.turn(convo.snapshot(), runtime.xml(), personaText(), Modules.of(companion),
+            return AgentRequestContext.turn(convo.snapshot(), runtimeState(), personaText(), Modules.of(companion),
                     com.dwinovo.numen.api.agent.skill.SkillRegistry.of(companion), parts.tools().all());
         }
 

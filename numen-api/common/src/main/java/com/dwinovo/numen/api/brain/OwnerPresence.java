@@ -42,6 +42,9 @@ public final class OwnerPresence {
 
     /** 主人此刻在不在。 */
     public static boolean present(MinecraftServer server, UUID owner) {
+        if (com.dwinovo.numen.api.publicbot.PublicOwner.is(owner)) {
+            return com.dwinovo.numen.api.publicbot.PublicTeam.of(server).present();
+        }
         return STANDING_IN.contains(owner) || server.getPlayerList().getPlayer(owner) != null
                 || McpMode.instance().brainConnected(owner) || Visits.visiting(owner);
     }

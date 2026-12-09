@@ -77,24 +77,41 @@ public final class CompanionBrains {
                                     .withNearby(Nearby.of(body));
                 },
                 () -> {
+                    if (com.dwinovo.numen.api.publicbot.PublicOwner.is(owner)) return null;
                     CompanionRegistry.Entry entry = registry.find(companion);
                     return entry != null && entry.removed() ? HaltReason.REMOVED : null;
                 },
                 ownerOnline, driving, initiative, persona,
-                () -> server.overworld().getOverworldClockTime(), () -> server.overworld().getGameTime(), rooms));
+                () -> server.overworld().getOverworldClockTime(), () -> server.overworld().getGameTime(), rooms,
+                () -> com.dwinovo.numen.api.publicbot.PublicOwner.is(owner)
+                        ? com.dwinovo.numen.api.publicbot.PublicTeam.ROLE
+                            + com.dwinovo.numen.api.publicbot.PublicTeam.of(server).runtime() : ""));
         CompanionLoops.install(owner, loop, link, rooms);
         return loop;
     }
 
     /** 这位主人的同伴看得到的工具:内置大脑与外接大脑(MCP 端点)问的是同一份。 */
     public static ToolBook toolsOf(MinecraftServer server, UUID owner) {
-        return new OwnerTools(owner, LibraryHub.of(server).library(McpClientConfig.KIND, owner));
+        ToolBook original = new OwnerTools(owner, LibraryHub.of(server).library(McpClientConfig.KIND, owner));
+        if (!com.dwinovo.numen.api.publicbot.PublicOwner.is(owner)) return original;
+        var teamTool = new com.dwinovo.numen.api.publicbot.TeamTool();
+        return new ToolBook() {
+            @Override public java.util.List<com.dwinovo.numen.api.agent.tool.NumenTool> all() {
+                var all = new java.util.ArrayList<>(original.all()); all.add(teamTool); return java.util.List.copyOf(all);
+            }
+            @Override public com.dwinovo.numen.api.agent.tool.NumenTool resolve(String name) {
+                return "team".equalsIgnoreCase(name) ? teamTool : original.resolve(name);
+            }
+        };
     }
 
     /**
      * 她该有大脑:没有就建。名册上没有她(遣散了)是 {@code null}。
      */
     public static CompanionLoop ensure(MinecraftServer server, UUID companion) {
+        var registered = CompanionRegistry.get(server).find(companion);
+        if (registered != null && com.dwinovo.numen.api.publicbot.PublicOwner.is(registered.owner())
+                && com.dwinovo.numen.api.publicbot.PublicTeam.of(server).worker(companion)) return null;
         var have = CompanionLoops.get(companion);
         if (have.isPresent()) {
             return have.get();

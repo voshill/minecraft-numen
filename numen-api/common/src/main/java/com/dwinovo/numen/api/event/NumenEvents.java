@@ -314,6 +314,9 @@ public final class NumenEvents {
     private static void emit(NumenPlayer companion, String type, Map<String, String> attrs,
                              String text, boolean urgent, com.google.gson.JsonObject result) {
         MinecraftServer server = companion.level().getServer();
+        if (com.dwinovo.numen.api.publicbot.PublicBot.is(companion)) {
+            attrs = com.dwinovo.numen.api.publicbot.PublicTeam.of(server).attributed(companion.getUUID(), attrs);
+        }
         EventQueue.Entry plain = entry(server.overworld().getOverworldClockTime(), type, attrs, text,
                 System.currentTimeMillis(), urgent);
         EventQueue.Entry entry = new EventQueue.Entry(plain.type(), plain.text(), plain.ts(), plain.urgent(), result);
@@ -332,6 +335,10 @@ public final class NumenEvents {
      * 收尾也经这里。没有大脑的身体(还没配上大脑、已经遣散)没有收件箱,留一行日志。
      */
     public static void deliver(NumenPlayer companion, EventQueue.Entry entry) {
+        if (com.dwinovo.numen.api.publicbot.PublicBot.is(companion)) {
+            com.dwinovo.numen.api.publicbot.PublicTeam.of(companion.level().getServer()).deliver(companion, entry);
+            return;
+        }
         UUID uuid = companion.getUUID();
         var brain = CompanionLoops.get(uuid);
         if (brain.isEmpty()) {

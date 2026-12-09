@@ -25,6 +25,9 @@ public sealed interface Feed {
     /** 公共聊天由服务器广播,客户端只保留面板、气泡和语音。 */
     record ChatDelivery(boolean serverChat) implements Feed {}
 
+    /** 这具公共身体使用哪一个共享大脑视图;不复制语音与回复。 */
+    record BrainAlias(java.util.UUID brain) implements Feed {}
+
     /** 流式回复长出来一段(同一刻里的合并成一条)。 */
     record Delta(String content, String reasoning) implements Feed {}
 
@@ -64,6 +67,9 @@ public sealed interface Feed {
 
     default JsonObject toJson() {
         return switch (this) {
+            case BrainAlias a -> {
+                JsonObject o = tagged("brain_alias"); o.addProperty("brain", a.brain().toString()); yield o;
+            }
             case ChatDelivery d -> {
                 JsonObject o = tagged("chat_delivery");
                 o.addProperty("serverChat", d.serverChat());
@@ -143,6 +149,7 @@ public sealed interface Feed {
             return null;
         }
         return switch (kind) {
+            case "brain_alias" -> new BrainAlias(java.util.UUID.fromString(o.get("brain").getAsString()));
             case "chat_delivery" -> new ChatDelivery(o.get("serverChat").getAsBoolean());
             case "turn_start" -> new TurnStart(o.get("ownerSpoke").getAsBoolean());
             case "delta" -> new Delta(CompanionState.string(o, "content"), CompanionState.string(o, "reasoning"));

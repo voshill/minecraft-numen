@@ -76,6 +76,7 @@ final class TurnPresenter {
     /** 服务端大脑推来的事件在这里变成主人看得见、听得见的东西。 */
     void on(Feed event) {
         switch (event) {
+            case Feed.BrainAlias alias -> { }
             case Feed.ChatDelivery delivery -> {
                 serverChat = delivery.serverChat();
                 if (serverChat) finishStreamLine();

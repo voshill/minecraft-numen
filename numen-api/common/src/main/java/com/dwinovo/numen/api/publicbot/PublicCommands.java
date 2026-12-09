@@ -31,6 +31,7 @@ public final class PublicCommands {
 
     /** 挂进命令树:这几格和玩家的管理指令同住在 {@code /zbot} 下。公共模式没开时,它们只会回一句"本服没有公共 AI"。 */
     public static void graft(CommandDispatcher<CommandSourceStack> dispatcher) {
+        TeamCommands.graft(dispatcher);
         com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
                 Commands.literal("status").executes(PublicCommands::status));
         com.dwinovo.numen.api.entity.NumenCommands.graft(dispatcher,
@@ -186,7 +187,7 @@ public final class PublicCommands {
                     com.dwinovo.numen.api.data.ModLanguageData.Keys.NOTICE_PUBLIC_NONE));
             return 0;
         }
-        Companions.dismiss(server, body);
+        PublicTeam.of(server).pause(body.getUUID());
         PublicPanel.refreshAll(server);
         src.sendSuccess(() -> Component.translatable(
                 com.dwinovo.numen.api.data.ModLanguageData.Keys.NOTICE_PUBLIC_REMOVED), true);

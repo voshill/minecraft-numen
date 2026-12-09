@@ -1124,4 +1124,48 @@ public class BrainGameTests {
                 })
                 .thenSucceed();
     }
+    @GameTest(template = "floor16", timeoutTicks = 300, batch = "numen_brain")
+    public static void one_public_brain_dispatches_two_bodies_and_keeps_their_results_separate(GameTestHelper helper) throws Exception {
+        var server=helper.getLevel().getServer();
+        Brain leader=new Brain(helper,"bot",Files.createTempDirectory("numen-team-test-"),
+                com.dwinovo.numen.api.publicbot.PublicOwner.UUID);
+        var team=com.dwinovo.numen.api.publicbot.PublicTeam.of(server);
+        var start=helper.absolutePos(new BlockPos(3,2,11));
+        var worker=com.dwinovo.numen.api.gametest.Bodies.spawn(server,UUID.randomUUID(),"team_worker",
+                com.dwinovo.numen.api.publicbot.PublicOwner.UUID,helper.getLevel(),net.minecraft.world.phys.Vec3.atBottomCenterOf(start));
+        CompanionRegistry.get(server).put(worker.getUUID(),new CompanionRegistry.Entry("team_worker",
+                worker.getOwnerUuid(),Level.OVERWORLD,worker.blockPosition()));
+        Checks.assertTrue(helper,CompanionBrains.ensure(server,worker.getUUID())==null,"worker created a second model loop");
+        worker.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND,3));
+        leader.companion.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT,5));
+        var targetA=helper.absolutePos(new BlockPos(12,2,3));
+        var targetB=helper.absolutePos(new BlockPos(12,2,11));
+        java.util.List<com.dwinovo.numen.api.agent.provider.LlmToolCall> calls=new java.util.ArrayList<>();
+        for (var entry:java.util.List.of(java.util.Map.entry(leader.companion,targetA),java.util.Map.entry(worker,targetB))) {
+            JsonObject args=new JsonObject();args.addProperty("action","run");args.addProperty("body",entry.getKey().getUUID().toString());
+            args.addProperty("objective","walk independently");args.addProperty("code","return numen.move.walk("+GameTestKit.xyz(entry.getValue())+")");
+            calls.add(new com.dwinovo.numen.api.agent.provider.LlmToolCall(entry.getKey()==worker?"worker-walk":"leader-walk","team",args.toString()));
+        }
+        leader.mind.replies.add(new ModelOutcome.Answered(new AssistantTurn("分工开始",calls,null),Usage.ZERO));
+        for (int i=0;i<12;i++) leader.mind.say("收到任务结果");
+        leader.loop.submitPrompt("两个身体分别走到目标");
+        succeedWhen(helper,()->{
+            Checks.assertTrue(helper,team.board().jobs().size()==2,"jobs were not dispatched to both bodies");
+            Checks.assertTrue(helper,team.board().jobs().stream().allMatch(j->j.state().equals("done")),"jobs not completed: "+team.board().jobs());
+            Checks.assertTrue(helper,leader.companion.blockPosition().distSqr(targetA)<=4,"leader went to wrong target");
+            Checks.assertTrue(helper,worker.blockPosition().distSqr(targetB)<=4,"worker went to wrong target");
+            Checks.assertTrue(helper,worker.getInventory().getItem(0).is(net.minecraft.world.item.Items.DIAMOND),"worker inventory mixed");
+            Checks.assertTrue(helper,leader.companion.getInventory().getItem(0).is(net.minecraft.world.item.Items.IRON_INGOT),"leader inventory mixed");
+            Checks.assertTrue(helper,CompanionLoops.get(worker.getUUID()).isEmpty(),"worker has a model loop");
+            String history=leader.transcript().toString();
+            Checks.assertTrue(helper,history.contains("team_job_finished")&&history.contains(worker.getUUID().toString()),"worker result did not reach shared history");
+            var id=worker.getUUID();team.pause(id);
+            Checks.assertTrue(helper,NumenPlayer.findByUuid(server,id)==null,"paused body remains online");
+            Checks.assertTrue(helper,CompanionRegistry.get(server).find(id).removed(),"pause marker missing");
+            Checks.assertTrue(helper,CompanionLoops.get(leader.companion.getUUID()).isPresent(),"pausing worker removed shared brain");
+            CompanionRegistry.get(server).remove(id);
+            leader.close();
+        });
+    }
+
 }

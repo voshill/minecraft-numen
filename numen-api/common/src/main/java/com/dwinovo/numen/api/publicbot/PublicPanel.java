@@ -102,6 +102,11 @@ public final class PublicPanel {
         if (!canView(player)) {
             return;
         }
+        var team = PublicTeam.of(server);
+        if (team.brainId() != null) for (var member : team.members()) {
+            if (!member.getKey().equals(team.brainId())) NumenNetwork.sendToPlayer(player,
+                    FeedPayload.of(member.getKey(), List.of(new Feed.BrainAlias(team.brainId()), new Feed.ChatDelivery(true))));
+        }
         CompanionLoops.sendSnapshots(PublicOwner.UUID, new CompanionLoops.Link() {
             @Override
             public boolean hasClient() {
@@ -129,19 +134,14 @@ public final class PublicPanel {
             return payload;
         }
         MinecraftServer server = target.level().getServer();
-        Map.Entry<UUID, CompanionRegistry.Entry> e = PublicBot.entry(server);
-        if (e == null || e.getValue().removed() || list.companions().size() >= CompanionListPayload.MAX) {
-            return payload;
-        }
-        for (CompanionListPayload.Entry c : list.companions()) {
-            if (c.uuid().equals(e.getKey())) {
-                return payload;
-            }
-        }
-        NumenPlayer body = NumenPlayer.findByUuid(server, e.getKey());
         List<CompanionListPayload.Entry> out = new ArrayList<>(list.companions());
-        out.add(new CompanionListPayload.Entry(e.getKey(), e.getValue().name(), body != null && body.isCreative(),
-                e.getValue().removedFor()));
+        for (var e : PublicTeam.of(server).members()) {
+            if (e.getValue().removed() || out.size() >= CompanionListPayload.MAX
+                    || out.stream().anyMatch(c -> c.uuid().equals(e.getKey()))) continue;
+            NumenPlayer body = NumenPlayer.findByUuid(server, e.getKey());
+            out.add(new CompanionListPayload.Entry(e.getKey(), e.getValue().name(), body != null && body.isCreative(),
+                    e.getValue().removedFor()));
+        }
         return new CompanionListPayload(list.worldId(), out);
     }
 
@@ -160,11 +160,12 @@ public final class PublicPanel {
     public static boolean history(ServerPlayer player, long requestId, String conversation, String cursor, int limit) {
         MinecraftServer server = player.level().getServer();
         Map.Entry<UUID, CompanionRegistry.Entry> e = PublicBot.entry(server);
-        if (e == null || !e.getKey().toString().equals(conversation) || !canView(player)) {
+        var team = PublicTeam.of(server);
+        if (e == null || team.members().stream().noneMatch(m -> m.getKey().toString().equals(conversation)) || !canView(player)) {
             return false;
         }
         Conversations rooms = Conversations.of(server, PublicOwner.UUID);
-        Conversation conv = rooms.find(conversation);
+        Conversation conv = rooms.find(e.getKey().toString());
         if (conv == null) {
             NumenNetwork.sendToPlayer(player, new HistoryPagePayload(requestId, conversation, "[]", "", false));
             return true;
@@ -190,16 +191,23 @@ public final class PublicPanel {
         if (e == null) {
             return false;
         }
-        String conversation = e.getKey().toString();
+        java.util.function.Predicate<String> publicRoom = room -> PublicTeam.of(server).members().stream()
+                .anyMatch(m -> m.getKey().toString().equals(room));
         ServerPlayer player = server.getPlayerList().getPlayer(who);
         if (player == null) {
             return false;
         }
-        if (input instanceof OwnerInput.Say say && conversation.equals(say.conversation())) {
-            PublicChat.fromPanel(player, say.text());
+        if (input instanceof OwnerInput.Say say && publicRoom.test(say.conversation())) {
+            String text = say.text();
+            if (!e.getKey().toString().equals(say.conversation())) {
+                var member = PublicTeam.of(server).members().stream()
+                        .filter(m -> m.getKey().toString().equals(say.conversation())).findFirst();
+                if (member.isPresent()) text = "@" + member.get().getValue().name() + " " + text;
+            }
+            PublicChat.fromPanel(player, text);
             return true;
         }
-        if (input instanceof OwnerInput.Stop stop && conversation.equals(stop.conversation())) {
+        if (input instanceof OwnerInput.Stop stop && publicRoom.test(stop.conversation())) {
             player.sendSystemMessage(Component.translatable(
                     com.dwinovo.numen.api.data.ModLanguageData.Keys.NOTICE_PUBLIC_STOP_BY_COMMAND));
             return true;

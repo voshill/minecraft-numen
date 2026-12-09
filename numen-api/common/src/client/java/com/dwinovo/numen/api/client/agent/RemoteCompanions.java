@@ -38,6 +38,7 @@ public final class RemoteCompanions {
     private record Entry(RemoteCompanion view, TurnPresenter presenter) {}
 
     private static final Map<UUID, Entry> COMPANIONS = new HashMap<>();
+    private static final Map<UUID, UUID> BRAINS = new HashMap<>();
     private static final RemoteTranscripts TRANSCRIPTS = new RemoteTranscripts();
     /** 服务端收下了我们的报到(版本对得上):它推的东西我们读得懂。 */
     private static boolean served;
@@ -55,13 +56,13 @@ public final class RemoteCompanions {
     // ---- 取 ----
 
     public static Optional<RemoteCompanion> get(UUID companion) {
-        Entry entry = COMPANIONS.get(companion);
+        Entry entry = COMPANIONS.get(BRAINS.getOrDefault(companion, companion));
         return entry == null ? Optional.empty() : Optional.of(entry.view());
     }
 
     /** 这只同伴的视图,没有就建一个:它只是个把手,她的东西什么时候推来什么时候有。 */
     public static RemoteCompanion getOrCreate(UUID companion) {
-        return COMPANIONS.computeIfAbsent(companion, RemoteCompanions::open).view();
+        return COMPANIONS.computeIfAbsent(BRAINS.getOrDefault(companion, companion), RemoteCompanions::open).view();
     }
 
     /** 公共会话的输入由服务器回显,不在本机再画一份。 */
@@ -86,7 +87,7 @@ public final class RemoteCompanions {
 
     /** 她不在了(遣散):放掉这头的视图。她的东西都在服务端,那边收。 */
     public static void forget(UUID companion) {
-        COMPANIONS.remove(companion);
+        if (BRAINS.remove(companion) == null) COMPANIONS.remove(companion);
     }
 
     /** 每个客户端刻一次:各视图的表现层往前走一步(打字机、语音、说话状态)。 */
@@ -209,6 +210,12 @@ public final class RemoteCompanions {
             Constants.LOG.warn("[numen-net] dropped an unreadable feed for {}: {}", p.companion(), unreadable.toString());
             return;
         }
+        for (Feed event : events) {
+            if (event instanceof Feed.BrainAlias alias && !p.companion().equals(alias.brain())) {
+                BRAINS.put(p.companion(), alias.brain());
+                COMPANIONS.remove(p.companion());
+            }
+        }
         getOrCreate(p.companion()).apply(events);
     }
 
@@ -230,6 +237,7 @@ public final class RemoteCompanions {
     /** 断线:服务端推来的东西都不算数了。 */
     public static void disconnected() {
         COMPANIONS.clear();
+        BRAINS.clear();
         TRANSCRIPTS.clear();
         MemoryFiles.reset();
         SkinHandovers.reset();

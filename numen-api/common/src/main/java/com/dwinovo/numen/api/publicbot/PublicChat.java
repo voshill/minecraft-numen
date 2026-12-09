@@ -103,8 +103,9 @@ public final class PublicChat {
      */
     public static boolean deliver(MinecraftServer server, ServerPlayer sender, String fromName, String raw,
                                   boolean forceMention) {
-        NumenPlayer bot = PublicBot.body(server);
-        if (bot == null || bot.isRemoved() || bot.isDeadOrDying() || raw == null) {
+        var team = PublicTeam.of(server);
+        var coordinator = PublicBot.entry(server);
+        if (coordinator == null || !team.hasBody() || raw == null) {
             return false;
         }
         String text = raw.strip();
@@ -114,7 +115,8 @@ public final class PublicChat {
         if (text.length() > MAX_CHARS) {
             text = text.substring(0, MAX_CHARS) + "…";
         }
-        boolean mentioned = forceMention || mentions(text, bot.getName().getString());
+        String spoken = text;
+        boolean mentioned = forceMention || team.members().stream().anyMatch(e -> mentions(spoken, e.getValue().name()));
 
         Map<String, String> attrs = new LinkedHashMap<>();
         attrs.put("from", fromName);
@@ -122,13 +124,17 @@ public final class PublicChat {
             attrs.put("id", "player@" + EntityLabel.code(sender.getUUID()));
             attrs.put("dimension", sender.level().dimension().identifier().toString());
             attrs.put("pos", sender.getBlockX() + "," + sender.getBlockY() + "," + sender.getBlockZ());
-            if (sender.level() == bot.level()) {
+            NumenPlayer bot = PublicBot.body(server);
+            if (bot != null && sender.level() == bot.level()) {
                 attrs.put("distance", String.valueOf(Math.round(sender.distanceTo(bot))));
             }
         }
         attrs.put("mentioned", String.valueOf(mentioned));
         try {
-            NumenEvents.emit(bot, EVENT, attrs, text, mentioned);
+            var loop = com.dwinovo.numen.api.brain.CompanionLoops.get(team.brainId());
+            if (loop.isEmpty()) return false;
+            loop.get().push(java.util.List.of(NumenEvents.entry(server.overworld().getOverworldClockTime(),
+                    EVENT, attrs, text, System.currentTimeMillis(), mentioned)));
         } catch (RuntimeException e) {
             com.dwinovo.numen.api.Constants.LOG.warn("[numen-public] 公屏消息没能交给她", e);
             return false;

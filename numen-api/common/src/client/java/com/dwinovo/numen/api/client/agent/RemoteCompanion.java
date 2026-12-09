@@ -59,6 +59,7 @@ public final class RemoteCompanion {
     public void apply(List<Feed> events) {
         for (Feed event : events) {
             switch (event) {
+                case Feed.BrainAlias alias -> { }
                 case Feed.ChatDelivery delivery -> serverChat = delivery.serverChat();
                 case Feed.TurnStart start -> clearPartial();
                 case Feed.Delta delta -> {
