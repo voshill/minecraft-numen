@@ -107,8 +107,11 @@ public final class PublicControl {
         if (said.isBlank()) return;
         var entry = PublicBot.entry(server);
         String name = entry == null ? "bot" : entry.getValue().name();
-        Component line = Component.translatable(
-                "chat.type.text", name, said).withStyle(net.minecraft.ChatFormatting.BLUE, net.minecraft.ChatFormatting.BOLD);
+        // 公共广播沿用 ChatLines 的默认主题名色、粗体前缀与近白正文，所有玩家只接收这一份。
+        Component line = Component.literal(name + ":")
+                .withColor(0x1C7C9C)
+                .withStyle(style -> style.withBold(true))
+                .append(Component.literal(said).withColor(0xE8EBEF));
         server.getPlayerList().broadcastSystemMessage(line, false);
         com.dwinovo.numen.api.Constants.LOG.info("[numen-public] 发言已广播:{} 字符,{} 位真人玩家", said.length(),
                 server.getPlayerList().getPlayers().stream().filter(p -> !(p instanceof NumenPlayer)).count());
