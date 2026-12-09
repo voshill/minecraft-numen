@@ -38,6 +38,22 @@ class RemoteCompanionTest {
     }
 
     @Test
+    void publicChatPolicyIsPerBodyAndPreservesThePanelAndEffects() {
+        assertTrue(!her.serverChat());
+        RemoteCompanion privateBot = new RemoteCompanion(UUID.randomUUID(), sent::add, heard::add, lines::add);
+        List<Feed> events = List.of(new Feed.ChatDelivery(true), new Feed.TurnStart(false),
+                new Feed.Delta("正文", "思考"));
+        her.apply(events);
+        assertTrue(her.serverChat());
+        assertTrue(!privateBot.serverChat());
+        assertEquals("正文", her.livePartial());
+        assertEquals("思考", her.liveReasoning());
+        assertEquals(events, heard);
+        her.apply(List.of(new Feed.ChatDelivery(false)));
+        assertTrue(!her.serverChat());
+    }
+
+    @Test
     void theTypewriterGrowsWithDeltasAndEmptiesWhenTheReplyLands() {
         her.apply(List.of(new Feed.TurnStart(false), new Feed.Delta("你", "想"), new Feed.Delta("好", "")));
 

@@ -89,12 +89,9 @@ public final class PublicChat {
                     com.dwinovo.numen.api.data.ModLanguageData.Keys.NOTICE_PUBLIC_ABSENT));
             return;
         }
-        NumenPlayer bot = PublicBot.body(server);
-        String botName = bot != null ? bot.getName().getString() : "";
         String shown = text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) + "…" : text;
         server.getPlayerList().broadcastSystemMessage(Component.translatable(
-                com.dwinovo.numen.api.data.ModLanguageData.Keys.PUBLIC_PANEL_ECHO,
-                sender.getGameProfile().name(), botName, shown), false);
+                "chat.type.text", sender.getDisplayName(), Component.literal(shown)), false);
     }
 
     /**

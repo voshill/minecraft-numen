@@ -122,7 +122,9 @@ public class CompanionChatScreen extends Screen {
     private final class BarHost implements ChatInputBar.Host {
         @Override public void onSend(String text) {
             if (Conversations.instance().say(conv, text).reached()) {
-                ChatLines.owner(companionName, text, false);
+                if (!RemoteCompanions.serverChat(conv)) {
+                    ChatLines.owner(companionName, text, false);
+                }
             } else {
                 com.dwinovo.numen.api.client.hud.TalkHint.flash(I18n.get(Keys.CHAT_NOT_RECEIVED, companionName), 3000);
             }

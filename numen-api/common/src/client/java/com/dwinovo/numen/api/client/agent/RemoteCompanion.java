@@ -30,6 +30,12 @@ public final class RemoteCompanion {
     private final Consumer<Feed> effects;
     private final Consumer<ConvoLog.Line> lineSink;
 
+    private boolean serverChat;
+
+    public boolean serverChat() {
+        return serverChat;
+    }
+
     private CompanionState state = CompanionState.idle();
     private final StringBuilder partial = new StringBuilder();
     private final StringBuilder reasoning = new StringBuilder();
@@ -53,6 +59,7 @@ public final class RemoteCompanion {
     public void apply(List<Feed> events) {
         for (Feed event : events) {
             switch (event) {
+                case Feed.ChatDelivery delivery -> serverChat = delivery.serverChat();
                 case Feed.TurnStart start -> clearPartial();
                 case Feed.Delta delta -> {
                     partial.append(delta.content());

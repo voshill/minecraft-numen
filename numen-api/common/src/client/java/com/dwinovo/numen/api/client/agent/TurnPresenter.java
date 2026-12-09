@@ -60,6 +60,7 @@ final class TurnPresenter {
     private String lastStreamedPartial = "";
     /** 上次发给服务端的说话状态(翻转才发包,不逐 tick 刷)。 */
     private boolean lastSpeakingSent;
+    private boolean serverChat;
 
     /** 说话状态翻转了往哪报:"大脑在想"服务端自己知道,这里只报朗读在不在放。 */
     private final Consumer<Boolean> speakingSink;
@@ -75,6 +76,10 @@ final class TurnPresenter {
     /** 服务端大脑推来的事件在这里变成主人看得见、听得见的东西。 */
     void on(Feed event) {
         switch (event) {
+            case Feed.ChatDelivery delivery -> {
+                serverChat = delivery.serverChat();
+                if (serverChat) finishStreamLine();
+            }
             case Feed.TurnStart turn -> beginTurn(turn.ownerSpoke());
             case Feed.Delta delta -> delta(delta.content(), delta.reasoning());
             case Feed.Replied replied -> showReply(replied.content(), replied.hasToolCalls());
@@ -186,7 +191,7 @@ final class TurnPresenter {
     private void spoke(String said) {
         String shown = compact(said);
         SpeechBubbles.say(entityUuid, shown);
-        ChatLines.companion(speakerName(), shown);
+        if (!serverChat) ChatLines.companion(speakerName(), shown);
         com.dwinovo.numen.api.client.notify.MessageNotices.spoke(entityUuid, shown);
     }
 
@@ -237,7 +242,7 @@ final class TurnPresenter {
 
     /** 聊天框的打字机:在飞回复逐 tick 长出来——不开面板也能实时看她说话。 */
     private void streamToChat() {
-        if (status.get().phase() != Phase.MODEL || livePartial.length() == 0) {
+        if (serverChat || status.get().phase() != Phase.MODEL || livePartial.length() == 0) {
             return;
         }
         String filtered = compact(ChatDisplayModes.current().assistantText(livePartial.toString()));

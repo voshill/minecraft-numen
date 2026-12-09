@@ -22,6 +22,9 @@ public sealed interface Feed {
     /** 要调一次模型了:打字机清空,语音开一轮。{@code ownerSpoke}:主人的话还没被回应(语音硬停上一轮)。 */
     record TurnStart(boolean ownerSpoke) implements Feed {}
 
+    /** 公共聊天由服务器广播,客户端只保留面板、气泡和语音。 */
+    record ChatDelivery(boolean serverChat) implements Feed {}
+
     /** 流式回复长出来一段(同一刻里的合并成一条)。 */
     record Delta(String content, String reasoning) implements Feed {}
 
@@ -61,6 +64,11 @@ public sealed interface Feed {
 
     default JsonObject toJson() {
         return switch (this) {
+            case ChatDelivery d -> {
+                JsonObject o = tagged("chat_delivery");
+                o.addProperty("serverChat", d.serverChat());
+                yield o;
+            }
             case TurnStart t -> {
                 JsonObject o = tagged("turn_start");
                 o.addProperty("ownerSpoke", t.ownerSpoke());
@@ -135,6 +143,7 @@ public sealed interface Feed {
             return null;
         }
         return switch (kind) {
+            case "chat_delivery" -> new ChatDelivery(o.get("serverChat").getAsBoolean());
             case "turn_start" -> new TurnStart(o.get("ownerSpoke").getAsBoolean());
             case "delta" -> new Delta(CompanionState.string(o, "content"), CompanionState.string(o, "reasoning"));
             case "replied" -> new Replied(CompanionState.string(o, "content"), o.get("hasToolCalls").getAsBoolean());

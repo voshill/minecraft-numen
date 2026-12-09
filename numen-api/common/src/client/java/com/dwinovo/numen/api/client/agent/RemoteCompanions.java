@@ -64,6 +64,12 @@ public final class RemoteCompanions {
         return COMPANIONS.computeIfAbsent(companion, RemoteCompanions::open).view();
     }
 
+    /** 公共会话的输入由服务器回显,不在本机再画一份。 */
+    public static boolean serverChat(Conversation conversation) {
+        UUID solo = Conversations.instance().soloOf(conversation);
+        return solo != null && get(solo).map(RemoteCompanion::serverChat).orElse(false);
+    }
+
     private static Entry open(UUID companion) {
         RemoteCompanion[] self = new RemoteCompanion[1];
         TurnPresenter presenter = new TurnPresenter(companion, () -> self[0].status(), () -> self[0].personaName(),

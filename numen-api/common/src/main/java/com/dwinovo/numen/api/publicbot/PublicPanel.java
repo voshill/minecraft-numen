@@ -71,7 +71,7 @@ public final class PublicPanel {
                 if (to.isEmpty()) {
                     return;
                 }
-                FeedPayload payload = FeedPayload.of(companion, events);
+                FeedPayload payload = FeedPayload.of(companion, publicFeed(events));
                 for (ServerPlayer p : to) {
                     NumenNetwork.sendToPlayer(p, payload);
                 }
@@ -90,6 +90,13 @@ public final class PublicPanel {
         };
     }
 
+    static List<Feed> publicFeed(List<Feed> events) {
+        List<Feed> out = new ArrayList<>(events.size() + 1);
+        out.add(new Feed.ChatDelivery(true));
+        out.addAll(events);
+        return List.copyOf(out);
+    }
+
     /** 玩家的客户端就绪后补发一次她的当前状态(正在想什么、待办等)。 */
     public static void sendSnapshot(MinecraftServer server, ServerPlayer player) {
         if (!canView(player)) {
@@ -103,7 +110,7 @@ public final class PublicPanel {
 
             @Override
             public void send(UUID companion, List<Feed> events) {
-                NumenNetwork.sendToPlayer(player, FeedPayload.of(companion, events));
+                NumenNetwork.sendToPlayer(player, FeedPayload.of(companion, publicFeed(events)));
             }
 
             @Override

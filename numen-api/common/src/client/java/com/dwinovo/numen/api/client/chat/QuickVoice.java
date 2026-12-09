@@ -74,7 +74,9 @@ public final class QuickVoice {
             return;
         }
         if (Conversations.instance().say(t, said).reached()) {
-            ChatLines.owner(name(t), said, true);
+            if (!com.dwinovo.numen.api.client.agent.RemoteCompanions.serverChat(t)) {
+                ChatLines.owner(name(t), said, true);
+            }
         } else {
             flash(I18n.get(Keys.CHAT_NOT_RECEIVED, name(t)));
         }
