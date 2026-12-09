@@ -31,8 +31,8 @@ import java.util.List;
  * 它让出身体 {@link #CORNERED_TICKS} 刻,自卫链或手上的仗接着打;那之后再看跑不跑得掉。
  *
  * <h2>落点一次挑定,跑到才换</h2>
- * 方向的连续性就是不绕圈的全部原因。路径每 {@link #REPLAN_TICKS} 刻重算一次,这一刻的怪折进边成本,路线拐开而
- * 目标不变。
+ * 已经开出的导航持续执行,不按时钟拆掉重建。每段规划重新读取威胁,地形变化与卡住由导航本身处理;
+ * 否则耗时搜索只走两步就被打断,会丢掉搜索进度并在不同绕行方向间折返。
  */
 public final class FleeChain implements Task, Reflex {
 
@@ -51,11 +51,6 @@ public final class FleeChain implements Task, Reflex {
     /** 离落点这么近就算到了,该重新挑下一个。 */
     private static final double HAVEN_ARRIVED = 2.0;
 
-    /**
-     * 跑的路上多久重算一次路线(刻)。二十刻是怪走四五格的量级;再密就是把路径反复拆了重建,疾跑的加速起不来。
-     */
-    private static final int REPLAN_TICKS = 20;
-
     /** 往落点的寻路连续失败几次算"退不掉"。 */
     private static final int MAX_RETREAT_FAILURES = 3;
 
@@ -64,7 +59,6 @@ public final class FleeChain implements Task, Reflex {
 
     private Trip nav;
     private BlockPos haven;
-    private long plannedAt;
     private int retreatFailures;
     private long corneredUntil = Long.MIN_VALUE;
     /** 这一回跑着呢:从抢过身体到跑开为止。 */
@@ -120,12 +114,7 @@ public final class FleeChain implements Task, Reflex {
             // 四下都没有能站的落点:和往落点的路走不通一样,算一次退不掉
             return ++retreatFailures >= MAX_RETREAT_FAILURES ? cornered(companion) : TaskState.RUNNING;
         }
-        long now = companion.level().getGameTime();
-        if (nav != null && now - plannedAt >= REPLAN_TICKS) {
-            stopNav();   // 到点重算:落点不变,只让这一刻的怪进边成本
-        }
         if (nav == null) {
-            plannedAt = now;
             // 路上要绕开谁:四十格内每一只,经过它们身边的格变贵;落点旁边站着一只怪也算到了,不然她永远到不了、
             // 也就永远不换落点
             nav = Trip.to(companion, Goals.within(Goals.at(haven), 0, HAVEN_ARRIVED), RouteSpec.defaults(), haven)

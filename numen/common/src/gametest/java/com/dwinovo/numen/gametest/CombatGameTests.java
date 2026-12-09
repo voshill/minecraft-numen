@@ -786,4 +786,48 @@ public class CombatGameTests {
             CompanionFactory.despawn(level.getServer(), companion);
         });
     }
+    /** 同一落点的绕墙路线必须走完，不能每二十刻抛弃导航再换方向。 */
+    @GameTest(template = "floor16", timeoutTicks = 350, batch = "numen_combat")
+    public static void fleeing_keeps_a_detour_across_the_old_replan_interval(GameTestHelper helper)
+            throws ReflectiveOperationException {
+        var level = helper.getLevel();
+        var companion = spawnAt(helper, "gametest_flee_detour", new BlockPos(3, 2, 3), true);
+        for (int z = 1; z <= 12; z++) {
+            for (int y = 2; y <= 4; y++) {
+                helper.setBlock(new BlockPos(8, y, z), net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        var destination = helper.absolutePos(new BlockPos(12, 2, 3));
+        var flee = new com.dwinovo.numen.task.chain.FleeChain();
+        var haven = com.dwinovo.numen.task.chain.FleeChain.class.getDeclaredField("haven");
+        haven.setAccessible(true);
+        haven.set(flee, destination);
+        // 固定落点隔离路线执行；随机选点与战斗由其他战斗用例覆盖。
+        var first = new com.dwinovo.numen.nav.Trip[1];
+        boolean[] replaced = {false};
+        long[] started = {-1};
+        var start = companion.position();
+        steps(helper)
+                .thenWaitUntil(() -> {
+                    if (started[0] < 0) started[0] = level.getGameTime();
+                    flee.tick(companion);
+                    var current = com.dwinovo.numen.nav.Trip.current(companion);
+                    if (first[0] == null) first[0] = current;
+                    else if (current != first[0]) replaced[0] = true;
+                    Checks.assertTrue(helper, level.getGameTime() - started[0] >= 35, "waiting for route commitment");
+                })
+                .thenExecute(() -> {
+                    Checks.assertTrue(helper, first[0] != null && !replaced[0], "the detour was discarded by a timer");
+                    Checks.assertTrue(helper, companion.position().distanceTo(start) > 2, "the body did not advance");
+                })
+                .thenWaitUntil(() -> {
+                    flee.tick(companion);
+                    Checks.assertTrue(helper, companion.blockPosition().closerThan(destination, 2.0), "detour has not arrived");
+                })
+                .thenExecute(() -> {
+                    flee.stop(companion, com.dwinovo.numen.api.task.Task.StopReason.REPLACED);
+                    CompanionFactory.despawn(level.getServer(), companion);
+                })
+                .thenSucceed();
+    }
 }
