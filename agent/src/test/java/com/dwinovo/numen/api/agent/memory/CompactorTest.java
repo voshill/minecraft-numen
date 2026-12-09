@@ -86,6 +86,16 @@ class CompactorTest {
         return new LoopEvent.ModelUsed(new Usage(promptTokens, 10, 0, 0), LoopEvent.Purpose.TURN);
     }
 
+    @Test void anOutputCappedSummaryLeavesTheCompleteHistoryUntouched(@TempDir Path dir) {
+        ConvoLog log = logIn(dir);
+        ConvoState convo = historyOf(12, log);
+        var before = convo.snapshot();
+        var compact = compactor(convo, log).compaction(false, "").orElseThrow();
+        assertFalse(compact.apply(List.of(new ModelOutcome.Answered(
+                new AssistantTurn("unfinished", List.of(), null), new Usage(9000, 3072, 0, 0)))));
+        assertEquals(before, convo.snapshot());
+    }
+
     @Test
     void theGateFallsWhenTheLastRequestNearsTheWindow(@TempDir Path dir) {
         Compactor c = compactor(historyOf(10, logIn(dir)), logIn(dir));
@@ -322,6 +332,7 @@ class CompactorTest {
         assertEquals(1, request.messages().size(), "整段历史不作为一串消息发出去,免得模型接着往下说");
         assertTrue(request.tools().isEmpty());
         assertEquals(Compactor.SUMMARIZATION_SYSTEM_PROMPT, request.systemPrompt());
+        assertEquals(3072, request.outputLimitTokens());
         String prompt = ((ConvoState.Msg.User) request.messages().get(0)).content();
         assertTrue(prompt.startsWith("<conversation>\n[User]: 主人说第0句"), prompt.substring(0, 40));
         assertTrue(prompt.contains("[Assistant]: 好的\n\n[Assistant tool calls]: lua(code=\"goto()\")"));

@@ -25,8 +25,7 @@ import java.util.function.Supplier;
  * ({@link LlmEndpoint#compactionThreshold})就压;服务端不报用量时退到本地估算,好让闸门总能落下来。
  * <b>一次回复之后只问一次</b>:压缩之后的第一次请求没有新回复,旧回复的用量(压缩之前的、更大的)不再触发。
  *
- * <p>摘要请求不另设输出上限:输出多长由服务商层按这次请求剩下的窗口定,普通一轮与摘要共用
- * ({@link LlmEndpoint#optionsFor})。
+ * <p>摘要使用独立输出预算,不改变普通对话的输出上限;疑似撞上限的摘要不替换原历史。
  *
  * <p>纯 JVM:窗口多大、预留与近段预算多少、历史怎么量,都取自她此刻绑定的端点({@code endpoint},宿主给),落盘走 {@link ConvoLog}。
  */
@@ -34,6 +33,7 @@ public final class Compactor implements MemoryPort {
 
     /** 自动整理的下限:短于这个数不值得自己动手。手动 {@code /compact} 不看它。 */
     private static final int MIN_COMPACT_MESSAGES = 8;
+    static final int SUMMARY_MAX_OUTPUT_TOKENS = 3072;
     /** Circuit breaker: stop auto-retrying after this many consecutive failures. */
     private static final int MAX_COMPACT_FAILURES = 3;
 
@@ -41,7 +41,12 @@ public final class Compactor implements MemoryPort {
     static final String SUMMARIZATION_SYSTEM_PROMPT =
             "你是上下文摘要助手。你的任务是读一段 Minecraft 里的同伴(她是由大语言模型驱动的服务端假玩家)与她的主人之间的对话,"
             + "然后严格按指定的格式写出结构化摘要。\n\n"
-            + "不要接着对话往下说。不要回答对话里的任何问题。只输出结构化摘要。";
+            + "不要接着对话往下说。不要回答对话里的任何问题。只输出结构化摘要。"
+            + "这是一份工作检查点,不是聊天档案。正文目标800至1200 token,最多约1800汉字。"
+            + "优先保留未完成目标、当前阻碍、玩家长期约定、重要坐标与任务标识;重复事件合并一次。"
+            + "已完成任务只留对下一步有用的结果,不要逐项抄历史动作、工具回执或错误堆栈。"
+            + "运行状态、背包和近期事件会由后续请求另外提供,不要复制大段状态快照。"
+            + "已写入长期memory的详情只保留札记名和用途,需要时再读取。不要写思考过程或举例。";
 
     /** 第一次整理的提示词:摘要是供另一个 LLM 接着干活用的检查点。 */
     static final String SUMMARIZATION_PROMPT = """
@@ -76,14 +81,14 @@ public final class Compactor implements MemoryPort {
             - [继续下去需要的数据、示例或参照:坐标与维度、基地和地标的位置、背包里的关键物品与数量、失败过的路线与教训]
             - [没有就写"(无)"]
 
-            每一节保持简洁。原样保留坐标、物品与方块的名字、任务与技能的名字、错误信息。""";
+            每一节保持简洁,整体遵守系统提示的长度预算。原样保留仍有用的坐标、物品、任务标识及关键错误类别。""";
 
     /** 第二次起的提示词:在 {@code <previous-summary>} 里的上一份摘要之上合并新消息。 */
     static final String UPDATE_SUMMARIZATION_PROMPT = """
             以上消息是要并入已有摘要的新对话,已有摘要在 <previous-summary> 标签里。
 
             在已有的结构化摘要之上用新信息更新。规则:
-            - 保留已有摘要里的全部信息
+            - 保留已有摘要中仍然有效且继续工作必需的信息;去掉重复、过时状态和已完成任务的流水账
             - 把新消息里的进展、决定和上下文加进去
             - 更新"进展":做完的从"进行中"挪到"已完成"
             - 按已经做成的事更新"下一步"
@@ -100,7 +105,7 @@ public final class Compactor implements MemoryPort {
 
             ## 进展
             ### 已完成
-            - [x] [之前做完的和新做完的都写上]
+            - [x] [仅概括与后续任务相关的完成结果,不要累积历史清单]
 
             ### 进行中
             - [ ] [手上正在做的,按进展更新]
@@ -109,7 +114,7 @@ public final class Compactor implements MemoryPort {
             - [眼下的阻碍,解决了就删掉]
 
             ## 关键决定
-            - **[决定]**: [简短理由](之前的都保留,新的加上)
+            - **[决定]**: [简短理由](仅保留仍有效的决定)
 
             ## 下一步
             1. [按现在的状态更新]
@@ -117,7 +122,7 @@ public final class Compactor implements MemoryPort {
             ## 关键信息
             - [保留重要的信息,需要的话加上新的]
 
-            每一节保持简洁。原样保留坐标、物品与方块的名字、任务与技能的名字、错误信息。""";
+            每一节保持简洁,整体遵守系统提示的长度预算。原样保留仍有用的坐标、物品、任务标识及关键错误类别。""";
 
     /** 切点劈在一轮中间时,那一轮切点之前的半截用的提示词:只写这半截里有的,不去推后面的。 */
     static final String TURN_PREFIX_SUMMARIZATION_PROMPT = """
@@ -292,7 +297,7 @@ public final class Compactor implements MemoryPort {
 
     /** 一份摘要请求:不带工具,系统提示只说"写摘要";要摘要的历史写成文字放在一条 user 消息里。 */
     private static ModelRequest summaryRequest(String promptText) {
-        return new ModelRequest(List.of(new ConvoState.Msg.User(promptText)), List.of(), SUMMARIZATION_SYSTEM_PROMPT);
+        return new ModelRequest(List.of(new ConvoState.Msg.User(promptText)), List.of(), SUMMARIZATION_SYSTEM_PROMPT, SUMMARY_MAX_OUTPUT_TOKENS);
     }
 
     private static String withFocus(String prompt, String focus) {
@@ -344,6 +349,11 @@ public final class Compactor implements MemoryPort {
 
             @Override
             public boolean apply(List<ModelOutcome.Answered> answers) {
+                // A capped/truncated checkpoint must not silently replace the complete source history.
+                if (answers.stream().anyMatch(a -> a.usage().output() >= SUMMARY_MAX_OUTPUT_TOKENS)) {
+                    AiLog.LOG.warn("[numen-entity#{}] compaction hit output ceiling; retaining original history", name);
+                    return false;
+                }
                 int at = 0;
                 String history = hasHistory ? answers.get(at++).turn().content().strip() : null;
                 String prefix = hasPrefix ? answers.get(at).turn().content().strip() : null;

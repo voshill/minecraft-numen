@@ -158,6 +158,14 @@ public final class NumenLlmClient {
                                                        String sessionId,
                                                        CancelToken cancel,
                                                        Consumer<Delta> onDelta) {
+        return chatStreaming(messages, tools, systemPrompt, sessionId, cancel, onDelta, 0);
+    }
+
+    public CompletableFuture<ChatResult> chatStreaming(List<ConvoState.Msg> messages,
+                                                       Collection<? extends IToolSpec> tools,
+                                                       String systemPrompt, String sessionId,
+                                                       CancelToken cancel, Consumer<Delta> onDelta,
+                                                       int outputLimitTokens) {
         // -- 1. Build wire-format messages and tool list via provider. The recorded history goes
         //        through ProtocolView first — this is the only place a history becomes a request,
         //        so tool-call pairing, cut-off turns and adjacent user messages are settled here once.
@@ -177,7 +185,7 @@ public final class NumenLlmClient {
         int inputTokens = CompactSplit.estimateTokens(sendable, endpoint) + CompactSplit.estimateText(systemPrompt)
                 + CompactSplit.estimateText(toolList.toString());
         JsonObject body = provider.buildRequestBody(endpoint.model(), systemPrompt, wire, toolList,
-                endpoint.optionsFor(inputTokens), sessionId);
+                endpoint.optionsFor(inputTokens, outputLimitTokens), sessionId);
 
         if (AiLog.LOG.isDebugEnabled()) {
             AiLog.LOG.debug("[numen-llm] chat start: provider={}, model={}, msgs={}, tools={}, system_prompt_chars={}",
@@ -222,10 +230,10 @@ public final class NumenLlmClient {
             toolSummary.append(tc.name());
         }
         AiLog.LOG.info(
-                "[numen-llm] chat done in {}ms, chunks={}, tokens={}, finish={}, tool_calls=[{}], content={} chars",
+                "[numen-llm] chat done in {}ms, chunks={}, tokens={}, finish={}, tool_calls=[{}], content={} chars, fresh_input={}, cache_read={}, cache_write={}",
                 elapsedMs, acc.chunkCount, tokens,
                 acc.finishReason == null ? "?" : acc.finishReason,
-                toolSummary, turn.content().length());
+                toolSummary, turn.content().length(), usage.input(), usage.cacheRead(), usage.cacheWrite());
     }
 
     public LlmProvider provider() { return provider; }

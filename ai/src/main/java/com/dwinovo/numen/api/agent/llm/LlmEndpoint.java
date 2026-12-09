@@ -97,6 +97,14 @@ public record LlmEndpoint(String providerId, String baseUrl, Map<String, String>
         return options.withMaxTokens((int) Math.min(desired, Math.max(1, room)));
     }
 
+    /** A per-request ceiling may only lower the configured/window-safe output budget. */
+    public RequestOptions optionsFor(int inputTokens, int outputLimitTokens) {
+        RequestOptions normal = optionsFor(inputTokens);
+        if (outputLimitTokens <= 0) return normal;
+        return normal.withMaxTokens(normal.maxTokens() > 0
+                ? Math.min(normal.maxTokens(), outputLimitTokens) : outputLimitTokens);
+    }
+
     /** 输出上限留给窗口的余量:输入的估计是粗的。 */
     private static final int OUTPUT_SAFETY_TOKENS = 4096;
 

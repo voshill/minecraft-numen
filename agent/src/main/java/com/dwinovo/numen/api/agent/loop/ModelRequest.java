@@ -16,4 +16,9 @@ import java.util.List;
  */
 public record ModelRequest(List<ConvoState.Msg> messages,
                            Collection<? extends IToolSpec> tools,
-                           String systemPrompt) {}
+                           String systemPrompt,
+                           int outputLimitTokens) {
+    public ModelRequest(List<ConvoState.Msg> messages, Collection<? extends IToolSpec> tools, String systemPrompt) {
+        this(messages, tools, systemPrompt, 0);
+    }
+}

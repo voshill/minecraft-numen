@@ -35,6 +35,14 @@ class EndpointResolverTest {
         return EndpointResolver.resolve(p, CATALOG, "10.0.0.1:7890");
     }
 
+    @Test void summaryCeilingCannotRaiseTheConfiguredOrWindowSafeBudget() {
+        LlmEndpoint e = resolve(profile("deepseek", "deepseek-v4-flash"));
+        assertEquals(3072, e.optionsFor(100_000, 3072).maxTokens());
+        assertEquals(1, e.optionsFor(2_000_000, 3072).maxTokens());
+        assertEquals(e.optionsFor(100_000), e.optionsFor(100_000, 0));
+        assertEquals(e.options().thinking(), e.optionsFor(100_000, 3072).thinking());
+    }
+
     @Test
     void aCatalogModelBringsItsRouteWindowAndThinkingLevels() {
         LlmEndpoint e = resolve(profile("deepseek", "deepseek-v4-flash"));

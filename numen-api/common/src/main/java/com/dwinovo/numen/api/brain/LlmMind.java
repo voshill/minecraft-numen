@@ -71,7 +71,7 @@ public final class LlmMind implements Mind {
                         if (!cancel.isCancelled()) {
                             onDelta.accept(new ModelPort.Delta(delta.content(), delta.reasoning()));
                         }
-                    });
+                    }, request.outputLimitTokens());
         } catch (RuntimeException ex) {
             result = CompletableFuture.failedFuture(ex);
         }
