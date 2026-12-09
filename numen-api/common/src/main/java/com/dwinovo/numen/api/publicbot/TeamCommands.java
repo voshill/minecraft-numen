@@ -19,6 +19,16 @@ public final class TeamCommands {
             root.then(Commands.literal(action).then(Commands.argument("name", StringArgumentType.word())
                     .executes(ctx -> act(ctx, action, StringArgumentType.getString(ctx,"name")))));
         }
+        root.then(Commands.literal("rename").then(Commands.argument("oldName", StringArgumentType.word())
+                .then(Commands.argument("newName", StringArgumentType.word()).executes(ctx -> {
+                    var source = ctx.getSource(); if (!enabled(source)) return 0;
+                    var team = PublicTeam.of(source.getServer());
+                    try {
+                        team.rename(team.resolve(StringArgumentType.getString(ctx, "oldName")),
+                                StringArgumentType.getString(ctx, "newName"), m -> source.sendSuccess(() -> m, false));
+                        return 1;
+                    } catch (IllegalArgumentException error) { source.sendFailure(Component.literal(error.getMessage())); return 0; }
+                }))));
         NumenCommands.graft(dispatcher, root);
     }
     private static boolean enabled(CommandSourceStack s) {

@@ -1159,7 +1159,13 @@ public class BrainGameTests {
             Checks.assertTrue(helper,CompanionLoops.get(worker.getUUID()).isEmpty(),"worker has a model loop");
             String history=leader.transcript().toString();
             Checks.assertTrue(helper,history.contains("team_job_finished")&&history.contains(worker.getUUID().toString()),"worker result did not reach shared history");
-            var id=worker.getUUID();team.pause(id);
+            var id=worker.getUUID();
+            team.rename(id,"sol",message -> {});
+            var renamed=NumenPlayer.findByUuid(server,id);
+            Checks.assertTrue(helper,renamed!=null && renamed.getGameProfile().name().equals("sol"),"renamed body not restored");
+            Checks.assertTrue(helper,renamed.getInventory().getItem(0).is(net.minecraft.world.item.Items.DIAMOND),"rename lost inventory");
+            Checks.assertTrue(helper,team.brainId().equals(leader.companion.getUUID()),"rename changed shared brain");
+            team.pause(id);
             Checks.assertTrue(helper,NumenPlayer.findByUuid(server,id)==null,"paused body remains online");
             Checks.assertTrue(helper,CompanionRegistry.get(server).find(id).removed(),"pause marker missing");
             Checks.assertTrue(helper,CompanionLoops.get(leader.companion.getUUID()).isPresent(),"pausing worker removed shared brain");

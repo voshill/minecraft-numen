@@ -140,6 +140,31 @@ public final class PublicTeam {
             }
         }
     }
+    /** 改注册名,仍用同一个UUID与存档;在线身体先休眠保存,再以新名召回。 */
+    public void rename(UUID id, String name, Consumer<Component> reply) {
+        if (!contains(id)) throw new IllegalArgumentException("not a public body");
+        if (!name.matches("[A-Za-z0-9_]{1,16}")) throw new IllegalArgumentException("名字只能是1～16位字母数字下划线。");
+        var registry = CompanionRegistry.get(server);
+        var old = registry.find(id);
+        if (members().stream().anyMatch(e -> !e.getKey().equals(id) && e.getValue().name().equalsIgnoreCase(name))
+                || server.getPlayerList().getPlayers().stream().anyMatch(p -> !p.getUUID().equals(id) && p.getGameProfile().name().equalsIgnoreCase(name)))
+            throw new IllegalArgumentException("名字已被占用: " + name);
+        boolean live = NumenPlayer.findByUuid(server, id) != null;
+        if (live) pause(id); else stop(id);
+        var saved = registry.find(id);
+        registry.put(id, new CompanionRegistry.Entry(name, saved.owner(), saved.dimension(), saved.pos(),
+                saved.skinValue(), saved.skinSig(), saved.taskName(), saved.taskLua(), saved.taskOld(), live ? "" : old.removedFor()));
+        for (int i = 0; i < desired.size(); i++) if (desired.get(i).equalsIgnoreCase(old.name())) desired.set(i, name);
+        save();
+        if (live) Companions.respawn(server, id, arrival -> {
+            if (arrival.body() == null) { reply.accept(Component.literal("名字已改为 " + name + "，但召回失败: " + arrival.refusal())); return; }
+            PublicControl.configure(arrival.body()); PublicPanel.refreshAll(server);
+            CompanionLoops.get(brainId()).ifPresent(l -> l.onReturned());
+            reply.accept(Component.literal(old.name() + " 已改名为 " + name + "，UUID、背包和记忆保留。"));
+        });
+        else { PublicPanel.refreshAll(server); reply.accept(Component.literal("已改名为 " + name + "，身体仍处于暂停状态。")); }
+    }
+
     public void pause(UUID id) {
         if (!contains(id)) throw new IllegalArgumentException("not a public body");
         stop(id);
