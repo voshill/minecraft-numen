@@ -830,4 +830,35 @@ public class CombatGameTests {
                 })
                 .thenSucceed();
     }
+
+    /** 空手逃跑的退出半径必须沿用安全距离，不能在追兵刚离开十二格时立刻收手。 */
+    @GameTest(template = "floor16", timeoutTicks = 100, batch = "numen_combat")
+    public static void unarmed_fleeing_keeps_running_until_the_safe_radius(GameTestHelper helper)
+            throws ReflectiveOperationException {
+        var companion = spawnAt(helper, "gametest_flee_radius", new BlockPos(3, 2, 3), false);
+        var zombie = still(helper, new BlockPos(13, 2, 3));
+        zombie.setNoGravity(true);
+        zombie.setTarget(companion);
+        var flee = new com.dwinovo.numen.task.chain.FleeChain();
+        var haven = com.dwinovo.numen.task.chain.FleeChain.class.getDeclaredField("haven");
+        haven.setAccessible(true);
+        haven.set(flee, helper.absolutePos(new BlockPos(12, 2, 3)));
+        steps(helper).thenIdle(2).thenExecute(() -> {
+            zombie.setTarget(companion);
+            Checks.assertTrue(helper, flee.canRun(companion), "an unarmed body did not start fleeing a nearby chaser; nearby=" + Menace.hostilesAround(companion, 12).size() + " target=" + (zombie.getTarget() == companion) + " inventory=" + companion.getInventory().isEmpty());
+            flee.tick(companion);
+            var p = companion.position();
+            zombie.snapTo(p.x + 14, p.y, p.z, 0, 0);
+            Checks.assertTrue(helper, flee.canRun(companion), "fleeing stopped when a chaser crossed twelve blocks");
+            zombie.snapTo(p.x + 40, p.y, p.z, 0, 0);
+            Checks.assertTrue(helper, !flee.canRun(companion), "fleeing did not stop after reaching safety");
+            zombie.snapTo(p.x + 14, p.y, p.z, 0, 0);
+            Checks.assertTrue(helper, !flee.canRun(companion), "a distant chaser restarted a finished retreat");
+            zombie.snapTo(p.x + 10, p.y, p.z, 0, 0);
+            Checks.assertTrue(helper, flee.canRun(companion), "a close chaser could not start a new retreat");
+            flee.stop(companion, com.dwinovo.numen.api.task.Task.StopReason.REPLACED);
+            zombie.discard();
+            CompanionFactory.despawn(helper.getLevel().getServer(), companion);
+        }).thenSucceed();
+    }
 }
