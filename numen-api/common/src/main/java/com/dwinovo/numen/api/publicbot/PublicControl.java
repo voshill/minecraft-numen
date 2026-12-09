@@ -106,11 +106,17 @@ public final class PublicControl {
      * <p>发给玩家要经 {@link net.minecraft.server.players.PlayerList#broadcastSystemMessage};{@code MinecraftServer}
      * 自己那个 {@code sendSystemMessage} 只往控制台写一行日志,玩家收不到——面板里有、公屏没有就是这么来的。
      */
+    static String chatText(String text) {
+        return text == null ? "" : text.replaceAll("[\\r\\n\\u0085\\u2028\\u2029]+\\s*", " ").strip();
+    }
+
     public static void broadcast(MinecraftServer server, String said) {
+        said = chatText(said);
+        if (said.isBlank()) return;
         NumenPlayer body = PublicBot.body(server);
         String name = body != null ? body.getName().getString() : "bot";
         Component line = Component.translatable(
-                com.dwinovo.numen.api.data.ModLanguageData.Keys.PUBLIC_SAID, name, said);
+                "chat.type.text", name, said);
         server.getPlayerList().broadcastSystemMessage(line, false);
         com.dwinovo.numen.api.Constants.LOG.info("[numen-public] 发言已广播:{} 字符,{} 位真人玩家", said.length(),
                 server.getPlayerList().getPlayers().stream().filter(p -> !(p instanceof NumenPlayer)).count());
