@@ -165,19 +165,19 @@ public final class AStar {
         SearchClock.Timer timer = search.deadline().start();
         AStar first = new AStar(search, flying ? WEIGHT : 2);
         SearchResult found = first.run(cancelled, timer);
-        if (flying || !found.arrived() || found.route().alterations() == 0
+        if (flying || !found.reached() || found.route().alterations() == 0
                 || found.expanded() >= search.budget() || cancelled.getAsBoolean()
                 || timer.up(found.expanded(), first.judged)) {
             return found;
         }
-        // 加权搜索可能先交出更贵的挖搭路线。只对这类完整解用剩余预算核对现成通路;
+        // 加权搜索可能先交出更贵的挖搭路线。对完整解与已推进够一段的解,用剩余预算核对现成通路;
         // 不交出探测的半程、不采用它的学习结果,也不把禁止挖搭变成身体的权限。
         // 改善路线的节点预算按原搜索的四倍定,至少64且至多4096;近处的挖掘不能为找绕路扫完整片地面。
         int improvementBudget = (int) Math.min(4096L, Math.max(64L, found.expanded() * 4L));
         int remaining = Math.min(improvementBudget, search.budget() - found.expanded());
         CostModel walking = search.model().withSpec(search.model().spec().edit().changes(false).build());
         Search probe = new Search(search.view(), walking, search.start(), search.goal(), remaining, search.favoring(),
-                Double.POSITIVE_INFINITY, search.memory(), search.arrival(), search.air(), search.deadline());
+                search.advance(), search.memory(), search.arrival(), search.air(), search.deadline());
         AStar ground = new AStar(probe, 1);
         SearchResult checked = ground.run(cancelled,
                 (expanded, judged) -> timer.up(found.expanded() + expanded, first.judged + judged));
@@ -185,11 +185,19 @@ public final class AStar {
             return new SearchResult(SearchResult.Stop.CANCELLED, null, found.expanded() + checked.expanded(),
                     found.breathless(), found.startEstimate(), null, null, combined(found.checks(), checked.checks()));
         }
-        boolean better = checked.arrived()
+        // 分段终点可以不同,但替代路线必须至少推进到同样的估价,且花费更少。
+        boolean eligible = checked.arrived() || !found.arrived() && checked.reached()
+                && first.remaining(checked.route()) <= first.remaining(found.route()) + MIN_IMPROVEMENT;
+        boolean better = eligible
                 && checked.route().cost() + ground.arrivalCost < found.route().cost() + first.arrivalCost - MIN_IMPROVEMENT;
-        return new SearchResult(found.stop(), better ? checked.route() : found.route(),
+        return new SearchResult(better ? checked.stop() : found.stop(), better ? checked.route() : found.route(),
                 found.expanded() + checked.expanded(), found.breathless(), found.startEstimate(),
                 found.raised(), found.blocking(), combined(found.checks(), checked.checks()));
+    }
+
+    private double remaining(Route route) {
+        BlockPos end = route.end();
+        return estimate.base(end.getX(), end.getY(), end.getZ());
     }
 
     private static SearchResult.Checks combined(SearchResult.Checks first, SearchResult.Checks second) {

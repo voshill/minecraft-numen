@@ -63,4 +63,23 @@ class TerrainRouteQualityTest {
         assertEquals(original.route().cost(), result.route().cost());
     }
 
+    @Test void segmentedWalkwaysCompeteBeforeTerrainChangesAreExecuted() {
+        int improved = 0;
+        for (int gap : new int[]{2, 4, 6, 10}) {
+            for (int detour : new int[]{2, 4, 6, 8}) {
+                TestWorld world = new TestWorld().floor(-2, -2, 100, detour + 2, 63)
+                        .fill(1, 63, -2, gap, 63, detour - 1, Blocks.AIR.defaultBlockState());
+                Search input = new Search(world, Fixtures.withCobble(Fixtures.natural()), new BlockPos(0,64,0),
+                        Goals.at(new BlockPos(95,64,0)), 20000, Favoring.NONE).advancing(80);
+                SearchResult original = AStar.run(input, 2, () -> false);
+                SearchResult chosen = AStar.run(input, () -> false);
+                assertTrue(chosen.reached());
+                assertTrue(chosen.expanded() <= input.budget());
+                assertTrue(chosen.route().cost() <= original.route().cost() + 0.01);
+                if (chosen.route().alterations() < original.route().alterations()) improved++;
+            }
+        }
+        assertTrue(improved > 0, "At least one segmented terrain-edit detour must be replaced by an existing walkway");
+    }
+
 }

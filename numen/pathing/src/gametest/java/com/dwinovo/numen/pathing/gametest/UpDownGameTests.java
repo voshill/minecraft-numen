@@ -147,6 +147,22 @@ public class UpDownGameTests {
                 .arrives().then(UpDownGameTests::unhurt).then(r -> paced(r, MoveKind.DESCEND, 1.1));
     }
 
+    /** 不等宽、不等高的连续下坡必须逐刻不掉血,不能靠途中自然回血掩盖摔伤。 */
+    @GameTest(template = ARENA, batch = LANDING, timeoutTicks = 480)
+    public static void uneven_descending_terraces_never_accumulate_fall_damage(GameTestHelper helper) {
+        Trial t = new Trial(helper).floor();
+        int[] heights = {14, 13, 12, 10, 9, 8, 5, 4, 1};
+        int x = 2;
+        for (int i = 0; i < heights.length; i++) {
+            int width = i % 3 == 0 ? 2 : 1;
+            t.fill(x, 1, 3, x + width - 1, heights[i], 7, Blocks.STONE);
+            x += width;
+        }
+        TestBody body = t.body(2, 15, 5);
+        t.go(body, Goals.at(t.at(x + 2, 1, 5)), RouteSpec.defaults())
+                .during(UpDownGameTests::unhurt).arrives().then(UpDownGameTests::unhurt);
+    }
+
     private static final Logger LOG = LogUtils.getLogger();
 
     /**
