@@ -108,7 +108,7 @@ public final class PublicControl {
         var entry = PublicBot.entry(server);
         String name = entry == null ? "bot" : entry.getValue().name();
         Component line = Component.translatable(
-                "chat.type.text", name, said);
+                "chat.type.text", name, said).withStyle(net.minecraft.ChatFormatting.BLUE, net.minecraft.ChatFormatting.BOLD);
         server.getPlayerList().broadcastSystemMessage(line, false);
         com.dwinovo.numen.api.Constants.LOG.info("[numen-public] 发言已广播:{} 字符,{} 位真人玩家", said.length(),
                 server.getPlayerList().getPlayers().stream().filter(p -> !(p instanceof NumenPlayer)).count());
