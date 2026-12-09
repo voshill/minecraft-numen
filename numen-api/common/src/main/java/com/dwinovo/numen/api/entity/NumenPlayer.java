@@ -475,6 +475,13 @@ public final class NumenPlayer extends ServerPlayer {
                               net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean took = super.hurtServer(level, source, amount);
         if (took) {
+            if (source.is(net.minecraft.world.damagesource.DamageTypes.FALL)) {
+                var task = com.dwinovo.numen.api.task.CompanionTickDispatcher.currentTaskFor(getUUID());
+                com.dwinovo.numen.api.Constants.LOG.warn(
+                        "[numen-fall] body={} pos={} damage={} hp={} velocity={} task={}",
+                        getUUID(), position(), amount, getHealth(), getDeltaMovement(),
+                        task == null ? "none" : task.getToolName());
+            }
             // 只抄实体攻击:环境伤(摔落、岩浆)没有攻击者,不进给她的事件。真正的发送在
             // CompanionTickDispatcher 每 tick 的轮询里办,这里只留一条待说的事实。
             net.minecraft.world.entity.Entity attacker = source.getEntity();
