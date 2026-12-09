@@ -90,8 +90,13 @@ public final class PublicChat {
             return;
         }
         String shown = text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) + "…" : text;
-        server.getPlayerList().broadcastSystemMessage(Component.translatable(
-                "chat.type.text", sender.getDisplayName(), Component.literal(shown)), false);
+        teamBroadcast(server, Component.translatable(
+                "chat.type.text", sender.getDisplayName(), Component.literal(shown)));
+    }
+
+    private static void teamBroadcast(MinecraftServer server, Component line) {
+        PublicTeam.of(server).messages().withoutFeedback(() ->
+                server.getPlayerList().broadcastSystemMessage(line, false));
     }
 
     /**

@@ -33,6 +33,23 @@ class EventQueueTest {
         return q;
     }
 
+    @Test void teamSuccessBatchesBrieflyWithoutBecomingAnInterrupt() {
+        EventQueue q = fresh();
+        assertFalse(q.push(EventTypes.TEAM_JOB_FINISHED, "done A", T0, false));
+        q.push(EventTypes.TEAM_JOB_FINISHED, "done B", T0 + 200, false);
+        assertFalse(q.ripeness(T0 + 1499, 3).ripe());
+        assertTrue(q.ripeness(T0 + 1500, 3).ripe());
+        assertEquals(2, q.ripeness(T0 + 1500, 3).waiting());
+    }
+
+    @Test void teamFailureAndDangerDoNotWaitForTheSuccessBatch() {
+        for (String kind : List.of(EventTypes.TEAM_JOB_FINISHED, EventTypes.TARGETED, EventTypes.COMPANION_HURT)) {
+            EventQueue q = fresh();
+            assertTrue(q.push(kind, "urgent", T0, true));
+            assertTrue(q.ripeness(T0, 10).ripe());
+        }
+    }
+
     // ---- 三条排空理由 ----
 
     @Test

@@ -1138,6 +1138,11 @@ public class BrainGameTests {
         Checks.assertTrue(helper,CompanionBrains.ensure(server,worker.getUUID())==null,"worker created a second model loop");
         worker.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND,3));
         leader.companion.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT,5));
+        com.dwinovo.numen.api.publicbot.PublicControl.broadcast(server, "TOKEN_OWN_REPLY_MUST_NOT_RETURN");
+        var common = net.minecraft.network.chat.Component.literal("TOKEN_SHARED_BROADCAST_ONCE");
+        for (var body : List.of(leader.companion, worker)) {
+            body.fakeClient().onOutbound(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(common, false));
+        }
         var targetA=helper.absolutePos(new BlockPos(12,2,3));
         var targetB=helper.absolutePos(new BlockPos(12,2,11));
         java.util.List<com.dwinovo.numen.api.agent.provider.LlmToolCall> calls=new java.util.ArrayList<>();
@@ -1159,6 +1164,8 @@ public class BrainGameTests {
             Checks.assertTrue(helper,CompanionLoops.get(worker.getUUID()).isEmpty(),"worker has a model loop");
             String history=leader.transcript().toString();
             Checks.assertTrue(helper,history.contains("team_job_finished")&&history.contains(worker.getUUID().toString()),"worker result did not reach shared history");
+            Checks.assertTrue(helper,!history.contains("TOKEN_OWN_REPLY_MUST_NOT_RETURN"),"own public reply fed back to the brain");
+            Checks.assertTrue(helper,history.split("TOKEN_SHARED_BROADCAST_ONCE",-1).length==2,"common broadcast was lost or duplicated");
             var id=worker.getUUID();
             team.rename(id,"sol",message -> {});
             var renamed=NumenPlayer.findByUuid(server,id);

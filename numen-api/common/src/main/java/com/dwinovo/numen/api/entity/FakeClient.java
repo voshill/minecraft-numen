@@ -196,7 +196,11 @@ public final class FakeClient {
         if (player.isDeadOrDying() && text.equals(player.deathMessage())) {
             return;
         }
-        messages.heard(text, overlay, player.level().getServer().getTickCount());
+        var server = player.level().getServer();
+        if (com.dwinovo.numen.api.publicbot.PublicBot.is(player)
+                && !com.dwinovo.numen.api.publicbot.PublicTeam.of(server).messages()
+                        .accepts(player.getUUID(), content, overlay, server.getTickCount())) return;
+        messages.heard(text, overlay, server.getTickCount());
     }
 
     /** 服务端在等"加载好了"就报。 */

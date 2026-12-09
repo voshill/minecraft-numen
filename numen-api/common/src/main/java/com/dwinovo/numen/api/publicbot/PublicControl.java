@@ -112,7 +112,8 @@ public final class PublicControl {
                 .withColor(0x1C7C9C)
                 .withStyle(style -> style.withBold(true))
                 .append(Component.literal(said).withColor(0xE8EBEF));
-        server.getPlayerList().broadcastSystemMessage(line, false);
+        PublicTeam.of(server).messages().withoutFeedback(() ->
+                server.getPlayerList().broadcastSystemMessage(line, false));
         com.dwinovo.numen.api.Constants.LOG.info("[numen-public] 发言已广播:{} 字符,{} 位真人玩家", said.length(),
                 server.getPlayerList().getPlayers().stream().filter(p -> !(p instanceof NumenPlayer)).count());
     }

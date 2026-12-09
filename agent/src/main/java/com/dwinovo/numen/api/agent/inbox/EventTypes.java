@@ -64,6 +64,7 @@ public final class EventTypes {
 
     /** 异步任务收尾(status: done / failed / timeout / stopped / interrupted)。急不急由发送方按 status 定。 */
     public static final String TASK_FINISHED = "task_finished";
+    public static final String TEAM_JOB_FINISHED = "team_job_finished";
     /** 她死了(死因、死在哪、身上的东西怎么处置了)。恒为急件:她对自己处境的认知几乎全作废了。死着期间停牌压着,重生以后随 {@link #RESPAWNED} 一起交给她。 */
     public static final String DEATH = "death";
     /**
@@ -271,9 +272,16 @@ public final class EventTypes {
                        boolean clearedByInterrupt,
                        boolean fromOwner,
                        Delivery delivery,
-                       boolean alwaysUrgent) {
+                       boolean alwaysUrgent,
+                       long maxWaitMs) {
+
+        public Type(String id, Function<String, String> toModel, Function<String, String> chatPreview,
+                    boolean clearedByInterrupt, boolean fromOwner, Delivery delivery, boolean alwaysUrgent) {
+            this(id, toModel, chatPreview, clearedByInterrupt, fromOwner, delivery, alwaysUrgent, Long.MAX_VALUE);
+        }
 
         public Type {
+            if (maxWaitMs <= 0) throw new IllegalArgumentException("maxWaitMs must be positive");
             if (alwaysUrgent && !delivery.wakes()) {
                 throw new IllegalArgumentException("类型 " + id + " 的投递档 " + delivery + " 不叫醒她,不能恒为急件");
             }
@@ -342,6 +350,8 @@ public final class EventTypes {
         // 世界的事:恒急的几种是"她不知道,正在做的事就是错的",与她当时在干什么无关;
         // 其余由发的那一方按事情本身定(任务按 status、主人挨打按血线)。
         register(event(TASK_FINISHED, false));
+        // Successful team jobs batch briefly without interrupting an executing script; failures remain urgent.
+        register(new Type(TEAM_JOB_FINISHED, s -> s, s -> null, false, false, Delivery.STEER, false, 1500));
         register(event(DEATH, true));
         register(event(RESPAWNED, true));
         register(event(REMOVED, true));

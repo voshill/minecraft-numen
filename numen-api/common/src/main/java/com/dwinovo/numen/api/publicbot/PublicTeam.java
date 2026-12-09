@@ -34,7 +34,7 @@ import java.util.function.Consumer;
 /** 一个公共模型循环,多具独立身体。brainId沿用旧Bot的UUID和家,不重建其历史与记忆。 */
 public final class PublicTeam {
     public static final int MAX_BODIES = 3;
-    public static final String FINISHED = "team_job_finished";
+    public static final String FINISHED = com.dwinovo.numen.api.agent.inbox.EventTypes.TEAM_JOB_FINISHED;
     public static final String ROLE = """
             <shared_brain>
             你是一个公共团队唯一的协调大脑,共用人格、对话和memory,而不是几个独立的AI。
@@ -43,6 +43,8 @@ public final class PublicTeam {
             多身体任务必须显式用body UUID;普通lua只控制协调者原来的身体。不同身体任务可同时进行,同一身体忙时先stop再换任务。
             工作前先say说明分工,不要只在思考中计划。team工具返回委派成功仅表示程序开始,不表示工作完成;
             真实结果会以team_job_finished事件回报,按job_id/body_id核对。不要轮询等待,不要反复重派。
+            没有新指令或任务结果时保持等待,不要用say、team list或短Lua轮询制造新的思考回合。
+            身体仍忙时沿用现有job等待结果,不要为同一目标反复stop/run;需要换目标时才明确停止。
             同一箱子/矿点/施工区域的操作可用resource标识占用,避免两个身体抢同一资源。物品实际转移仍以每次工具结果为准。
             玩家点名哪具身体就优先安排它;未点名时按空闲、位置和装备分配。任何玩家都能指挥并操作公共背包装备。
             统一发言一次即可,不让每个身体重复回复;记忆只用memory写入公共大脑。暂停某具身体不等于删除它或清除上下文。
@@ -63,6 +65,8 @@ public final class PublicTeam {
     private final Map<String, Consumer<Component>> adding = new LinkedHashMap<>();
     private final LocalPrograms programs;
     private final TeamBoard board;
+    private final PublicMessages messages = new PublicMessages();
+    public PublicMessages messages() { return messages; }
 
     private PublicTeam(MinecraftServer server) {
         this.server = server;
@@ -203,7 +207,7 @@ public final class PublicTeam {
                     com.dwinovo.numen.api.agent.llm.ToolOutcome.failed(outcome.receipt()) ? "failed" : "done";
             board.finish(bodyId, jobId, state, outcome.receipt()); save();
             NumenEvents.emit(body, FINISHED, Map.of("job_id", jobId, "body_id", bodyId.toString(),
-                    "body_name", body.getName().getString(), "state", state), outcome.receipt(), !state.equals("stopped"));
+                    "body_name", body.getName().getString(), "state", state), outcome.receipt(), state.equals("failed"));
         });
         TeamBoard.Job after = board.current(bodyId);
         if (after.state().equals("failed")) throw new IllegalArgumentException(after.receipt());

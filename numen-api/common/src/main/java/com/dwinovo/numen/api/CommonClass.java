@@ -35,7 +35,6 @@ public class CommonClass {
     private static void wirePublicBot() {
         com.dwinovo.numen.api.NumenPlugins.registerHost(numen -> {
             numen.registerEventType(com.dwinovo.numen.api.publicbot.PublicChat.EVENT, false);
-            numen.registerEventType(com.dwinovo.numen.api.publicbot.PublicTeam.FINISHED, false);
             // 模型从这一行知道自己是全服共用的:公屏怎么到她、话说到哪、背包谁都能开
             numen.contributeBodyState(body -> com.dwinovo.numen.api.publicbot.PublicBot.is(body)
                     ? com.dwinovo.numen.api.publicbot.PublicChat.ROLE : "");

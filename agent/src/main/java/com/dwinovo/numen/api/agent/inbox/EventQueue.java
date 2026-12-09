@@ -324,8 +324,10 @@ public final class EventQueue {
         List<Entry> wakers = wakers();
         boolean urgent = false;
         long oldest = Long.MAX_VALUE;
+        boolean deadline = false;
         for (Entry e : wakers) {
             urgent |= e.urgent();
+            deadline |= e.ts() > 0 && now - e.ts() >= EventTypes.get(e.type()).maxWaitMs();
             if (e.ts() > 0 && e.ts() < oldest) {
                 oldest = e.ts();
             }
@@ -334,7 +336,7 @@ public final class EventQueue {
         Ripeness.Why why = urgent ? Ripeness.Why.URGENT
                 : wakers.isEmpty() ? null
                 : wakers.size() >= thresholdOf(level) ? Ripeness.Why.ENOUGH
-                : age >= maxWaitMsOf(level) ? Ripeness.Why.LONG_ENOUGH
+                : deadline || age >= maxWaitMsOf(level) ? Ripeness.Why.LONG_ENOUGH
                 : null;
         return new Ripeness(why, wakers.size(), age);
     }
