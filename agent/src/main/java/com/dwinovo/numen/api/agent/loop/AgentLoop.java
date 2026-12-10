@@ -426,7 +426,7 @@ public final class AgentLoop {
                 emit(new LoopEvent.AssistantMessage(id, reply));
                 if (reply.hasToolCalls()) {
                     run.phase = Phase.TOOLS;
-                    tools.run(reply.toolCalls(), toolSink(id));
+                    tools.run(reply.toolCalls(), toolSink(id, reply.toolCalls()));
                 } else {
                     transcript.resetTurnCount();
                     turn(false);   // 本来要停了:队里还有要她回应的就接着走,没有才收尾
@@ -435,8 +435,10 @@ public final class AgentLoop {
         }
     }
 
-    private ToolPort.Sink toolSink(long id) {
+    private ToolPort.Sink toolSink(long id, List<LlmToolCall> batch) {
         return new ToolPort.Sink() {
+            private boolean failed;
+
             @Override
             public void started(LlmToolCall call) {
                 if (current(id)) {
@@ -449,6 +451,7 @@ public final class AgentLoop {
                 if (!current(id)) {
                     return;
                 }
+                failed |= ToolOutcome.failed(resultJson);
                 transcript.addToolResult(call.id(), resultJson);
                 emit(new LoopEvent.ToolFinished(id, call, resultJson));
             }
@@ -456,7 +459,7 @@ public final class AgentLoop {
             @Override
             public void settled() {
                 if (current(id)) {
-                    turn(true);   // 工具结果等着回应
+                    turn(failed || tools.needsAnswer(batch));
                 }
             }
 

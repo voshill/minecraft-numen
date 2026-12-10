@@ -66,6 +66,73 @@ class AgentLoopTest extends LoopHarness {
         assertTrue(tools.cancels.isEmpty());
     }
 
+    @Nested
+    class SpeechWhileWorkIsPending {
+
+        private final LlmToolCall speech = new LlmToolCall("say-1", "say", "{}");
+        private final String spoken = ToolOutcome.success("spoken to players");
+
+        @Test
+        void speechCanEndTheRunAndTheNextTeamResultWakesIt() {
+            tools.answerDue = false;
+            ownerSays("Any progress?");
+            model.last().callTools(speech);
+            tools.finish(tools.sink, speech.id(), spoken);
+
+            assertNull(loop.phase());
+            assertEquals(1, model.calls.size());
+            assertInstanceOf(ConvoState.Msg.Tool.class, transcript.lastMessage());
+            loop.tick();
+            assertEquals(1, model.calls.size());
+
+            loop.push(List.of(new EventQueue.Entry(EventTypes.TEAM_JOB_FINISHED, "job-42 finished", T0, false)));
+            host.now += EventQueue.maxWaitMsOf(host.level);
+            loop.tick();
+            assertEquals(2, model.calls.size());
+            assertTrue(model.last().lastUser().contains("job-42 finished"));
+        }
+
+        @Test
+        void urgentInputAlreadyQueuedAtSpeechSettlementIsAnsweredImmediately() {
+            tools.answerDue = false;
+            ownerSays("Any progress?");
+            model.last().callTools(speech);
+            ownerSays("Please switch jobs");
+            assertEquals(1, model.calls.size());
+
+            tools.finish(tools.sink, speech.id(), spoken);
+
+            assertEquals(2, model.calls.size());
+            assertTrue(model.last().lastUser().contains("Please switch jobs"));
+        }
+
+        @Test
+        void failedSpeechStillGetsAModelTurn() {
+            tools.answerDue = false;
+            ownerSays("Any progress?");
+            model.last().callTools(speech);
+            String failure = ToolOutcome.failure("text must be a nonempty string");
+            tools.finish(tools.sink, speech.id(), failure);
+
+            assertEquals(2, model.calls.size());
+            assertEquals(failure, ((ConvoState.Msg.Tool) transcript.lastMessage()).content());
+        }
+
+        @Test
+        void speechAndWorkBatchHandsBackTheWorkResult() {
+            ownerSays("Start the next job");
+            model.last().callTools(speech, tool("team-job"));
+            tools.finish(tools.sink, speech.id(), spoken);
+            assertEquals(1, model.calls.size());
+
+            String receipt = ToolOutcome.success("job-42 dispatched");
+            tools.finish(tools.sink, "team-job", receipt);
+
+            assertEquals(2, model.calls.size());
+            assertEquals(receipt, ((ConvoState.Msg.Tool) transcript.lastMessage()).content());
+        }
+    }
+
     // ---- 外接大脑 ----
 
     @Nested

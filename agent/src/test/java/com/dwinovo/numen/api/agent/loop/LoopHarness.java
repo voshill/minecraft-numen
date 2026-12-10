@@ -120,6 +120,7 @@ public abstract class LoopHarness {
         /** 转来的输入,依次:条目类型与它急不急。 */
         public final List<String> arrivals = new ArrayList<>();
         public Sink sink;
+        public boolean answerDue = true;
 
         @Override
         public void run(List<LlmToolCall> calls, Sink sink) {
@@ -129,6 +130,11 @@ public abstract class LoopHarness {
                 parked.add(call.id());
                 sink.started(call);
             }
+        }
+
+        @Override
+        public boolean needsAnswer(List<LlmToolCall> calls) {
+            return answerDue;
         }
 
         @Override
@@ -147,7 +153,8 @@ public abstract class LoopHarness {
 
         /** 结算一个调用;这批全部结算就报 settled。{@code via} 让测试模拟切断之后才迟到的结果。 */
         public void finish(Sink via, String id, String json) {
-            LlmToolCall call = new LlmToolCall(id, "mine", "{}");
+            LlmToolCall call = batch.stream().filter(c -> c.id().equals(id)).findFirst()
+                    .orElseGet(() -> new LlmToolCall(id, "mine", "{}"));
             batch.removeIf(c -> c.id().equals(id));
             parked.remove(id);
             via.finished(call, json);

@@ -10,6 +10,7 @@ import com.dwinovo.numen.api.CompanionEvent;
 import com.dwinovo.numen.api.entity.CompanionEvents;
 import com.dwinovo.numen.api.agent.loop.Program;
 import com.dwinovo.numen.api.program.ProgramHost;
+import com.dwinovo.numen.api.publicbot.PublicTeam;
 
 import java.util.List;
 import java.util.UUID;
@@ -64,6 +65,13 @@ public final class CompanionToolPort implements ToolPort, SerialCalls.Port {
     @Override
     public void run(List<LlmToolCall> batch, Sink sink) {
         calls.run(batch, sink);
+    }
+
+    @Override
+    public boolean needsAnswer(List<LlmToolCall> batch) {
+        // 发言已送到玩家手上。公共团队在等后台结果时,这条成功回执不单独再叫一次模型。
+        return batch.isEmpty() || !batch.stream().allMatch(call -> tools.resolve(call.name()) instanceof SayTool)
+                || !PublicTeam.hasPendingWork(companion);
     }
 
     @Override

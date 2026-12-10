@@ -17,6 +17,11 @@ public interface ToolPort {
      */
     void run(List<LlmToolCall> calls, Sink sink);
 
+    /** 整批成功结算后,这些结果自己是否需要再调一次模型。失败和待回应的输入仍由循环处理。 */
+    default boolean needsAnswer(List<LlmToolCall> calls) {
+        return true;
+    }
+
     /**
      * 这一批还没结算时,一条输入到了(内核在入队之后逐条转来)。{@code urgent} 是队列的急件规则算出来的:它要不要立刻叫醒她。
      * 这一批里有一段程序在服务端跑着时,它是急件就让程序停在调用之间。

@@ -17,6 +17,7 @@ import com.dwinovo.numen.api.program.LocalPrograms;
 import com.dwinovo.numen.api.program.ServerPrograms;
 import com.dwinovo.numen.api.store.JsonDoc;
 import com.dwinovo.numen.api.task.CompanionTickDispatcher;
+import com.dwinovo.numen.api.task.TaskRecord;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.network.chat.Component;
@@ -43,7 +44,8 @@ public final class PublicTeam {
             所有长任务包括协调者自己的活都优先用team run并显式用body UUID,先派齐独立身体再等待结果。
             多身体模式的普通lua也异步派给协调者身体,只立即回委派回执,stdout和实际结果稍后到team_job_finished。
             不同身体任务可同时进行,同一身体忙时沿用已有任务;只在确实换目标时先stop再换任务,不能因暂未看到进度反复重启。
-            工作前先say说明分工,不要只在思考中计划。team工具返回委派成功仅表示程序开始,不表示工作完成;
+            工作前先say说明分工,不要只在思考中计划。已有后台任务且要马上采取新动作时,把say和执行工具放在同一批,先说再做。
+            team工具返回委派成功仅表示程序开始,不表示工作完成;
             真实结果会以team_job_finished事件回报,按job_id/body_id核对。不要轮询等待,不要反复重派。
             没有新指令或任务结果时保持等待,不要用say、team list或短Lua轮询制造新的思考回合。
             身体仍忙时沿用现有job等待结果,不要为同一目标反复stop/run;需要换目标时才明确停止。
@@ -116,6 +118,22 @@ public final class PublicTeam {
                 .map(Map.Entry::getKey).findFirst().orElseThrow(() -> new IllegalArgumentException("unknown public body: " + id));
     }
     public TeamBoard board() { return board; }
+
+    /** 只等会发收尾事件的工作:团队委派程序,或成员槽中有限期的异步任务。 */
+    public static boolean hasPendingWork(UUID coordinator) {
+        PublicTeam team = current;
+        if (team == null || !coordinator.equals(team.brain)) {
+            return false;
+        }
+        if (team.board.jobs().stream().anyMatch(TeamBoard.Job::running)) {
+            return true;
+        }
+        return team.members().stream().anyMatch(member -> {
+            var task = CompanionTickDispatcher.currentTaskFor(member.getKey());
+            return task != null && task.isAsync() && !task.getState().isTerminal()
+                    && task.getDeadlineGameTime() < TaskRecord.NO_DEADLINE;
+        });
+    }
 
     /** 管理员/玩家召唤均经原有准入和保存逻辑,同名只召回。并发未完成召唤也占名额。 */
     public void add(String name, ServerLevel level, Vec3 at, Consumer<Component> reply) {

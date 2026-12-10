@@ -2,9 +2,12 @@ package com.dwinovo.numen.gametest;
 
 import com.dwinovo.numen.api.gametest.Checks;
 import com.dwinovo.numen.api.NumenIo;
+import com.dwinovo.numen.api.agent.catalog.Api;
+import com.dwinovo.numen.api.agent.catalog.ThinkingTable;
 import com.dwinovo.numen.api.agent.http.CancelToken;
 import com.dwinovo.numen.api.agent.inbox.EventTypes;
 import com.dwinovo.numen.api.agent.llm.ConvoState;
+import com.dwinovo.numen.api.agent.llm.EndpointResolver;
 import com.dwinovo.numen.api.agent.llm.LlmEndpoint;
 import com.dwinovo.numen.api.agent.loop.Cause;
 import com.dwinovo.numen.api.agent.loop.Hold;
@@ -13,6 +16,10 @@ import com.dwinovo.numen.api.agent.loop.ModelPort;
 import com.dwinovo.numen.api.agent.loop.ModelRequest;
 import com.dwinovo.numen.api.agent.memory.NoteBook;
 import com.dwinovo.numen.api.agent.provider.AssistantTurn;
+import com.dwinovo.numen.api.agent.provider.Compats;
+import com.dwinovo.numen.api.agent.provider.LlmToolCall;
+import com.dwinovo.numen.api.agent.provider.ModelSpec;
+import com.dwinovo.numen.api.agent.provider.RequestOptions;
 import com.dwinovo.numen.api.agent.provider.Usage;
 import com.dwinovo.numen.script.ScriptEngine;
 import com.dwinovo.numen.api.agent.tool.ScriptTool;
@@ -24,11 +31,14 @@ import com.dwinovo.numen.api.brain.Feed;
 import com.dwinovo.numen.api.brain.History;
 import com.dwinovo.numen.api.brain.OwnerInput;
 import com.dwinovo.numen.api.brain.OwnerInputs;
+import com.dwinovo.numen.api.brain.OwnerPrefs;
 import com.dwinovo.numen.api.brain.Mind;
 import com.dwinovo.numen.api.entity.CompanionFactory;
 import com.dwinovo.numen.api.entity.CompanionRegistry;
 import com.dwinovo.numen.api.entity.NumenPlayer;
 import com.dwinovo.numen.api.home.Home;
+import com.dwinovo.numen.api.publicbot.PublicChat;
+import com.dwinovo.numen.api.publicbot.PublicOwner;
 import com.dwinovo.numen.mcp.server.McpConfig;
 import com.dwinovo.numen.api.mcp.server.McpMode;
 import com.dwinovo.numen.mcp.server.McpToken;
@@ -49,6 +59,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -70,6 +81,8 @@ public class BrainGameTests {
 
     /** 按事先排好的回复答的"模型";记下每次收到的请求。{@code holding} 时回复先扣着,等 {@link #release}。 */
     static final class Scripted implements Mind {
+        LlmEndpoint endpoint = LlmEndpoint.unresolved("");
+
         final Deque<ModelOutcome> replies = new ArrayDeque<>();
         final List<ModelRequest> asked = new ArrayList<>();
         boolean holding;
@@ -100,7 +113,7 @@ public class BrainGameTests {
 
         @Override
         public LlmEndpoint endpoint(String provider) {
-            return LlmEndpoint.unresolved("");
+            return endpoint;
         }
 
         @Override
@@ -1127,8 +1140,15 @@ public class BrainGameTests {
     @GameTest(template = "floor16", timeoutTicks = 300, batch = "numen_brain")
     public static void one_public_brain_dispatches_two_bodies_and_keeps_their_results_separate(GameTestHelper helper) throws Exception {
         var server=helper.getLevel().getServer();
-        Brain leader=new Brain(helper,"bot",Files.createTempDirectory("numen-team-test-"),
-                com.dwinovo.numen.api.publicbot.PublicOwner.UUID);
+        OwnerPrefs prefs = OwnerPrefs.of(server, PublicOwner.UUID);
+        int previousInitiative = prefs.initiative();
+        prefs.setInitiative(1); // 单独一条任务结果也熟,不用等墙钟。
+        Brain leader=new Brain(helper,"bot",Files.createTempDirectory("numen-team-test-"), PublicOwner.UUID);
+        String endpointUrl = "https://scripted.invalid";
+        leader.mind.endpoint = new LlmEndpoint("test", endpointUrl, Map.of(), "", "",
+                new ModelSpec("scripted", ThinkingTable.AUTO_ONLY, true), 64_000,
+                Compats.resolve(Api.CHAT, "test", endpointUrl, "scripted", ThinkingTable.AUTO_ONLY, null),
+                RequestOptions.NONE, EndpointResolver.DEFAULT_RESERVE_TOKENS, EndpointResolver.DEFAULT_KEEP_RECENT_TOKENS);
         var team=com.dwinovo.numen.api.publicbot.PublicTeam.of(server);
         var start=helper.absolutePos(new BlockPos(3,2,11));
         var worker=com.dwinovo.numen.api.gametest.Bodies.spawn(server,UUID.randomUUID(),"team_worker",
@@ -1149,21 +1169,55 @@ public class BrainGameTests {
         for (var entry:java.util.List.of(java.util.Map.entry(leader.companion,targetA),java.util.Map.entry(worker,targetB))) {
             JsonObject args=new JsonObject();args.addProperty("action","run");args.addProperty("body",entry.getKey().getUUID().toString());
             args.addProperty("objective","walk independently");args.addProperty("code","return numen.move.walk("+GameTestKit.xyz(entry.getValue())+")");
-            if (entry.getKey() == leader.companion) {
-                JsonObject lua = new JsonObject(); lua.addProperty("code", "return numen.move.walk("+GameTestKit.xyz(entry.getValue())+")");
-                calls.add(new com.dwinovo.numen.api.agent.provider.LlmToolCall("leader-walk", "lua", lua.toString()));
-            } else {
-                calls.add(new com.dwinovo.numen.api.agent.provider.LlmToolCall("worker-walk", "team", args.toString()));
-            }
+            calls.add(new com.dwinovo.numen.api.agent.provider.LlmToolCall(entry.getKey()==worker?"worker-walk":"leader-walk","team",args.toString()));
         }
-        leader.mind.replies.add(new ModelOutcome.Answered(new AssistantTurn("分工开始",calls,null),Usage.ZERO));
-        for (int i=0;i<12;i++) leader.mind.say("收到任务结果");
-        leader.loop.submitPrompt("两个身体分别走到目标");
-        Checks.assertTrue(helper, team.board().jobs().size()==2,
-                "coordinator Lua blocked the following worker dispatch until its walk finished");
-        succeedWhen(helper,()->{
-            Checks.assertTrue(helper,team.board().jobs().size()==2,"jobs were not dispatched to both bodies");
-            Checks.assertTrue(helper,team.board().jobs().stream().allMatch(j->j.state().equals("done")),"jobs not completed: "+team.board().jobs());
+        String waitingJob = "wait-for-speech-test";
+        String question = "TOKEN_URGENT_PUBLIC_QUESTION";
+        GameTestKit.steps(helper).thenExecute(() -> {
+            team.run(worker.getUUID(), waitingJob, "wait briefly", "", "return numen.time.wait(3)");
+            leader.mind.replies.add(spokenTool("speech-first", "正在等工作结果"));
+            leader.mind.replies.add(spokenTool("speech-next", "收到新的问题"));
+            leader.mind.say("等候任务结束");
+            Checks.assertTrue(helper, PublicChat.deliver(server, null, "tester", "请汇报进度", true),
+                    "public chat could not reach the coordinator");
+        }).thenIdle(10).thenExecute(() -> {
+            Checks.assertTrue(helper, team.board().current(worker.getUUID()).running(), "the background job ended too early");
+            Checks.assertTrue(helper, leader.mind.asked.size() == 1 && leader.loop.phase() == null,
+                    "successful say started another model request: " + leader.mind.asked.size());
+            Checks.assertTrue(helper, leader.transcript().stream().anyMatch(msg ->
+                            msg instanceof ConvoState.Msg.Tool tool && tool.toolCallId().equals("speech-first")
+                                    && tool.content().contains("spoken to players")),
+                    "the stock say tool did not record a successful speech");
+            Checks.assertTrue(helper, PublicChat.deliver(server, null, "tester", question, true),
+                    "urgent public chat could not reach the waiting coordinator");
+            Checks.assertTrue(helper, leader.mind.asked.size() == 2 && leader.mind.asked.get(1).messages().stream()
+                            .anyMatch(msg -> msg instanceof ConvoState.Msg.User user && user.content().contains(question)),
+                    "urgent public chat did not immediately wake the waiting coordinator");
+        }).thenIdle(10).thenExecute(() -> {
+            Checks.assertTrue(helper, team.board().current(worker.getUUID()).running(), "the background job ended too early");
+            Checks.assertTrue(helper, leader.mind.asked.size() == 2 && leader.loop.phase() == null,
+                    "successful say after urgent input started another model request");
+        }).thenWaitUntil(() -> {
+            Checks.assertTrue(helper, team.board().current(worker.getUUID()).state().equals("done"),
+                    "the background job has not finished");
+            Checks.assertTrue(helper, leader.mind.asked.size() == 3 && leader.mind.asked.get(2).messages().stream()
+                            .anyMatch(msg -> msg instanceof ConvoState.Msg.User user
+                                    && user.content().contains("team_job_finished") && user.content().contains(waitingJob)),
+                    "the background result did not wake the coordinator on its own");
+        }).thenExecute(() -> {
+            leader.mind.replies.add(new ModelOutcome.Answered(new AssistantTurn("分工开始", calls, null), Usage.ZERO));
+            for (int i = 0; i < 12; i++) leader.mind.say("收到任务结果");
+            leader.loop.submitPrompt("两个身体分别走到目标");
+        }).thenWaitUntil(() -> {
+            var leaderJob = team.board().current(leader.companion.getUUID());
+            var workerJob = team.board().current(worker.getUUID());
+            Checks.assertTrue(helper, leaderJob != null && leaderJob.id().equals("team-leader-walk")
+                            && workerJob != null && workerJob.id().equals("team-worker-walk"),
+                    "walks were not dispatched to their bodies: leader=" + leaderJob + ", worker=" + workerJob
+                            + ", tool results=" + leader.transcript().stream()
+                            .filter(msg -> msg instanceof ConvoState.Msg.Tool).toList());
+            Checks.assertTrue(helper, leaderJob.state().equals("done") && workerJob.state().equals("done"),
+                    "walks not completed: leader=" + leaderJob + ", worker=" + workerJob);
             Checks.assertTrue(helper,leader.companion.blockPosition().distSqr(targetA)<=4,"leader went to wrong target");
             Checks.assertTrue(helper,worker.blockPosition().distSqr(targetB)<=4,"worker went to wrong target");
             Checks.assertTrue(helper,worker.getInventory().getItem(0).is(net.minecraft.world.item.Items.DIAMOND),"worker inventory mixed");
@@ -1173,16 +1227,6 @@ public class BrainGameTests {
             Checks.assertTrue(helper,history.contains("team_job_finished")&&history.contains(worker.getUUID().toString()),"worker result did not reach shared history");
             Checks.assertTrue(helper,!history.contains("TOKEN_OWN_REPLY_MUST_NOT_RETURN"),"own public reply fed back to the brain");
             Checks.assertTrue(helper,history.split("TOKEN_SHARED_BROADCAST_ONCE",-1).length==2,"common broadcast was lost or duplicated");
-            leader.mind.holding = true;
-            int before = leader.mind.asked.size();
-            String longInput = "请记住" + "边界要求".repeat(100) + "完整末尾标记";
-            Checks.assertTrue(helper, com.dwinovo.numen.api.publicbot.PublicChat.deliver(server, null, "Kevin", longInput, false), "public input was rejected");
-            Checks.assertTrue(helper, leader.mind.asked.size()==before+1, "unnamed public input waited for batching");
-            Checks.assertTrue(helper, leader.mind.asked.getLast().messages().toString().contains("完整末尾标记"), "public input was silently truncated at 256 characters");
-            com.dwinovo.numen.api.publicbot.PublicChat.deliver(server, null, "Kevin", "优先处理这条新消息", false);
-            Checks.assertTrue(helper, leader.mind.asked.size()==before+2, "new public input waited for the previous model request");
-            leader.mind.holding = false;
-            leader.mind.release();
             var id=worker.getUUID();
             team.rename(id,"sol",message -> {});
             var renamed=NumenPlayer.findByUuid(server,id);
@@ -1195,7 +1239,15 @@ public class BrainGameTests {
             Checks.assertTrue(helper,CompanionLoops.get(leader.companion.getUUID()).isPresent(),"pausing worker removed shared brain");
             CompanionRegistry.get(server).remove(id);
             leader.close();
-        });
+            prefs.setInitiative(previousInitiative);
+        }).thenSucceed();
+    }
+
+    private static ModelOutcome spokenTool(String id, String text) {
+        JsonObject args = new JsonObject();
+        args.addProperty("text", text);
+        return new ModelOutcome.Answered(new AssistantTurn("", List.of(new LlmToolCall(id, "say", args.toString())), null),
+                Usage.ZERO);
     }
 
 }

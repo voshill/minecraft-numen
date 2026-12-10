@@ -25,10 +25,7 @@ public class NumenMod implements ModInitializer {
             }
         });
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
-                (handler, server) -> {
-                    PlayerSessions.left(handler.getPlayer());
-                    com.dwinovo.numen.api.publicbot.PublicChat.forget(handler.getPlayer().getUUID());
-                });
+                (handler, server) -> PlayerSessions.left(handler.getPlayer()));
 
         // 聊天栏切进了会话的玩家,他打的字进会话、不广播到公屏(见 ChatRoutes)
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.ALLOW_CHAT_MESSAGE.register(

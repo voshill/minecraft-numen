@@ -10,8 +10,6 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 公屏说话 → 公共 AI 的 {@code public_chat} 事件。
@@ -51,12 +49,8 @@ public final class PublicChat {
                     + "格式:-- 状态:给Steve挖10个铁矿。玩家用 /zbot status 看到的就是这句。",
             "</public_role>");
 
-    /** 私人收件提示的最短间隔;消息本身从不因提示冷却而丢弃。 */
-    private static final long COOLDOWN_MS = 2000;
     /** 单条消息最多交给她的字符数,超了截断。 */
     private static final int MAX_CHARS = 8192;
-
-    private static final Map<UUID, Long> LAST = new ConcurrentHashMap<>();
 
     private PublicChat() {
     }
@@ -134,11 +128,6 @@ public final class PublicChat {
             loop.get().prioritizePublicInput();
             loop.get().push(java.util.List.of(NumenEvents.entry(server.overworld().getOverworldClockTime(),
                     EVENT, attrs, text, System.currentTimeMillis(), true)));
-            if (sender != null && !receiptCooled(sender.getUUID())) {
-                String status = loop.get().phase() == com.dwinovo.numen.api.agent.loop.Phase.COMPACT
-                        ? "已收到，正在整理上下文，完成后优先处理。" : "已收到，正在处理你的消息。";
-                sender.sendSystemMessage(Component.literal(status).withStyle(net.minecraft.ChatFormatting.GRAY));
-            }
         } catch (RuntimeException e) {
             com.dwinovo.numen.api.Constants.LOG.warn("[numen-public] 公屏消息没能交给她", e);
             return false;
@@ -146,21 +135,6 @@ public final class PublicChat {
         // 先让这句话进队列,再解停牌:解早了会在她手上还没这句话的时候先开一轮
         PublicControl.wake(server);
         return true;
-    }
-
-    /** 玩家下线:忘掉他的冷却。 */
-    public static void forget(UUID player) {
-        LAST.remove(player);
-    }
-
-    private static boolean receiptCooled(UUID player) {
-        long now = System.currentTimeMillis();
-        Long last = LAST.get(player);
-        if (last != null && now - last < COOLDOWN_MS) {
-            return true;
-        }
-        LAST.put(player, now);
-        return false;
     }
 
     private static boolean namePart(int cp, String name) {
