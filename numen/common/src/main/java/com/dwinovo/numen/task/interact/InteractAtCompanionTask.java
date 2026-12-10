@@ -108,7 +108,7 @@ public final class InteractAtCompanionTask extends InReachTask<InteractAtTaskRec
             // 按下去之前:这一下要做的事交给权限层(`Mouse.intents`:鼠标在动手那一刻问的是同一张单)。不许就带着理由收场,
             // 要问就站着等主人
             List<com.dwinovo.numen.api.permission.Action> proposed =
-                    player.mouse().intents(hit, button() == Interaction.Button.ATTACK);
+                    player.mouse().intents(hit, button() == Interaction.Button.ATTACK, r.sneak);
             if (!proposed.isEmpty()) {
                 List<Permit> permits = gate().permitAll(proposed);
                 for (int i = 0; i < permits.size(); i++) {

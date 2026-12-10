@@ -10,6 +10,22 @@ local function id(item)
   return item:find(":") and item or "minecraft:" .. item
 end
 
+---Open this container and verify its window really opened. A click on grass/air or an obstruction is an error, not an empty chest.
+---@param pos Pos Container coordinates
+---@return Window
+function M.container(pos)
+  local w = numen.use.block(pos)
+  if not w or not w.slots or w.menu == "InventoryMenu" or not w.block then
+    raise("failed", "container did not open; inventory contents unknown, not empty", nil, {target = pos})
+  end
+  local p = w.block.pos
+  if not p or p.x ~= pos.x or p.y ~= pos.y or p.z ~= pos.z then
+    numen.gui.close()
+    raise("failed", "opened a different container; target inventory remains unknown", nil, {target = pos})
+  end
+  return w
+end
+
 ---How many of item the window's own side holds (its container slots, not your inventory), counted in the open
 ---window now.
 ---@param item string

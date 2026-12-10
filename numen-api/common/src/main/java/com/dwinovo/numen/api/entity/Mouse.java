@@ -506,7 +506,8 @@ public class Mouse {
             }
             if (block != null) {
                 InteractionResult onBlock = useItemOn(level, stack, hand, block);
-                if (onBlock.consumesAction() || onBlock == InteractionResult.FAIL) {
+                if (onBlock.consumesAction() || onBlock == InteractionResult.FAIL
+                        || opensMenu(block, body.isSecondaryUseActive())) {
                     break;
                 }
             } else if (entity != null && useOnEntity(entity, hand, at != null ? at : hit.getLocation().subtract(entity.position()))) {
@@ -543,7 +544,9 @@ public class Mouse {
             return InteractionResult.PASS;
         }
         SwingAnimation animation = stack.getInteractAnimation();
-        InteractionResult result = body.gameMode.useItemOn(body, level, stack, hand, hit);
+        InteractionResult result = opensMenu(hit, body.isSecondaryUseActive())
+                ? level.getBlockState(pos).useWithoutItem(level, body, hit)
+                : body.gameMode.useItemOn(body, level, stack, hand, hit);
         if (result.consumesAction()) {
             CriteriaTriggers.ANY_BLOCK_USE.trigger(body, pos, stack.copy());
         }
@@ -614,6 +617,14 @@ public class Mouse {
         return places ? Action.place(placeAt, before, item) : null;
     }
 
+    /** 正常点击容器只用方块本身;窗口打不开也不能顺手放下手里的方块。潜行仍是放置。 */
+    private boolean opensMenu(BlockHitResult hit, boolean sneak) {
+        if (sneak) return false;
+        BlockPos p = hit.getBlockPos();
+        return body.level().getBlockEntity(p) instanceof net.minecraft.world.MenuProvider
+                || body.level().getBlockState(p).getMenuProvider(body.level(), p) != null;
+    }
+
     /**
      * 这一下按在 {@code hit} 上会做的事,权限层按它们裁决——鼠标在动手那一刻问的,驱动者在受理前预问的(任务要问主人、要先站定)是
      * 同一张单,权限的判据只此一处:
@@ -621,6 +632,11 @@ public class Mouse {
      * 准星什么也没落着,没有要问的。
      */
     public List<Action> intents(HitResult hit, boolean left) {
+        return intents(hit, left, body.isSecondaryUseActive());
+    }
+
+    /** 任务预审时潜行按键尚未落下,使用这次点击明确指定的姿态。 */
+    public List<Action> intents(HitResult hit, boolean left, boolean sneak) {
         if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = block.getBlockPos();
             BlockState state = body.level().getBlockState(pos);
@@ -629,6 +645,7 @@ public class Mouse {
             }
             List<Action> out = new ArrayList<>();
             for (InteractionHand hand : InteractionHand.values()) {
+                if (opensMenu(block, sneak)) break;
                 Action placing = placing(body.level(), block, body.getItemInHand(hand));
                 if (placing != null) {
                     out.add(placing);

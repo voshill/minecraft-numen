@@ -60,6 +60,57 @@ public class PermissionGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor16", timeoutTicks = 160, batch = "numen_permission")
+    public static void container_open_and_copper_take_do_not_require_placement_permission(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var rel = new BlockPos(5,2,3);
+        var chest = helper.absolutePos(rel);
+        level.setBlockAndUpdate(chest,Blocks.CHEST.defaultBlockState());
+        var box = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chest);
+        box.setItem(0,new ItemStack(Items.COPPER_INGOT,12));
+        var body = spawnAt(helper,"gametest_copper",new BlockPos(3,2,3),false);
+        var owner = presentOwner(helper,body,"gametest_supplier");
+        storeOf(owner).add(com.dwinovo.numen.permission.Verdict.Kind.DENY,
+                com.dwinovo.numen.api.permission.Groups.parse("place(*)"));
+        storeOf(owner).add(com.dwinovo.numen.permission.Verdict.Kind.ALLOW,
+                com.dwinovo.numen.api.permission.Groups.parse("use_block(*)"));
+        storeOf(owner).add(com.dwinovo.numen.permission.Verdict.Kind.ALLOW,
+                com.dwinovo.numen.api.permission.Groups.parse("take(*)"));
+        body.getInventory().setItem(body.getInventory().getSelectedSlot(),new ItemStack(Items.COBBLESTONE,16));
+        ToolRun run = lua(body,"local w = numen.gui.container(" + xyz(chest) + ")\n"
+                + "assert(numen.gui.count('minecraft:copper_ingot') == 12)\n"
+                + "assert(w:take('minecraft:copper_ingot',3) == 3)");
+        succeedWhen(helper,() -> {
+            Checks.assertTrue(helper,run.done(),"container job still running");
+            Checks.assertTrue(helper,run.succeeded(),"container wrongly refused: " + run.outcome());
+            Checks.assertTrue(helper,body.getInventory().countItem(Items.COPPER_INGOT)==3 && box.getItem(0).getCount()==9,
+                    "copper was not transferred");
+            Checks.assertTrue(helper,body.getInventory().countItem(Items.COBBLESTONE)==16,"opening placed a block");
+            CompanionFactory.despawn(level.getServer(),body); leave(owner);
+        });
+    }
+
+    @GameTest(template = "floor16", timeoutTicks = 160, batch = "numen_permission")
+    public static void blocked_container_is_unknown_and_never_places_held_blocks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var chest = helper.absolutePos(new BlockPos(5,2,3));
+        level.setBlockAndUpdate(chest,Blocks.CHEST.defaultBlockState());
+        level.setBlockAndUpdate(chest.above(),Blocks.STONE.defaultBlockState());
+        var body = spawnAt(helper,"gametest_blocked_box",new BlockPos(3,2,3),false);
+        var owner = presentOwner(helper,body,"gametest_box_owner");
+        storeOf(owner).add(com.dwinovo.numen.permission.Verdict.Kind.ALLOW,
+                com.dwinovo.numen.api.permission.Groups.parse("use_block(*)"));
+        body.getInventory().setItem(body.getInventory().getSelectedSlot(),new ItemStack(Items.COBBLESTONE,16));
+        ToolRun run = lua(body,"numen.gui.container(" + xyz(chest) + ")");
+        succeedWhen(helper,() -> {
+            Checks.assertTrue(helper,run.done(),"blocked-container click pending");
+            Checks.assertTrue(helper,!run.ranToTheEnd() && run.receipt().contains("inventory contents unknown"),"failed click mislabeled empty: " + run.receipt());
+            Checks.assertTrue(helper,body.containerMenu==body.inventoryMenu,"blocked chest opened");
+            Checks.assertTrue(helper,body.getInventory().countItem(Items.COBBLESTONE)==16,"failed open placed held block");
+            CompanionFactory.despawn(level.getServer(),body); leave(owner);
+        });
+    }
+
     /** 权限用例要的是没有放置记录的场景,同伴拉起来不碰记录。 */
     private static NumenPlayer spawnAt(GameTestHelper helper, String name, BlockPos rel, boolean creative) {
         return spawnBare(helper, name, rel, creative);
