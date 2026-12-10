@@ -628,6 +628,13 @@ public final class AgentLoop {
     // ---- 切断 ----
 
     /** 切断,没有细节可附。 */
+    /** 公共团队的新输入只取消在途普通模型请求;身体工具及上下文整理不强行切断。 */
+    public void prioritizePublicInput() {
+        if (run != null && run.phase == Phase.MODEL && !run.control) {
+            halt(HaltReason.PUBLIC_INPUT);
+        }
+    }
+
     public void halt(HaltReason reason) {
         halt(reason, null);
     }

@@ -95,12 +95,20 @@ public final class CompanionBrains {
         ToolBook original = new OwnerTools(owner, LibraryHub.of(server).library(McpClientConfig.KIND, owner));
         if (!com.dwinovo.numen.api.publicbot.PublicOwner.is(owner)) return original;
         var teamTool = new com.dwinovo.numen.api.publicbot.TeamTool();
+        var publicScript = new com.dwinovo.numen.api.publicbot.PublicScriptTool(server);
         return new ToolBook() {
             @Override public java.util.List<com.dwinovo.numen.api.agent.tool.NumenTool> all() {
-                var all = new java.util.ArrayList<>(original.all()); all.add(teamTool); return java.util.List.copyOf(all);
+                var all = new java.util.ArrayList<>(original.all());
+                if (com.dwinovo.numen.api.publicbot.PublicTeam.of(server).members().size() > 1)
+                    all.replaceAll(t -> t instanceof com.dwinovo.numen.api.agent.tool.ScriptTool ? publicScript : t);
+                all.add(teamTool); return java.util.List.copyOf(all);
             }
             @Override public com.dwinovo.numen.api.agent.tool.NumenTool resolve(String name) {
-                return "team".equalsIgnoreCase(name) ? teamTool : original.resolve(name);
+                if ("team".equalsIgnoreCase(name)) return teamTool;
+                var tool = original.resolve(name);
+                return tool instanceof com.dwinovo.numen.api.agent.tool.ScriptTool
+                        && com.dwinovo.numen.api.publicbot.PublicTeam.of(server).members().size() > 1
+                        ? publicScript : tool;
             }
         };
     }

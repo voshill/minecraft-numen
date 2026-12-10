@@ -426,6 +426,11 @@ public final class CompanionLoop {
                 System.currentTimeMillis(), false));
     }
 
+    /** 公共玩家插话优先于尚未返回的普通模型回答,不停止身体任务或删除队列。 */
+    public void prioritizePublicInput() {
+        loop.prioritizePublicInput();
+    }
+
     /** 收一批进队列的输入。什么时候倒出去由队列的熟度和内核的停牌说了算。 */
     public void push(List<EventQueue.Entry> entries) {
         loop.push(entries);

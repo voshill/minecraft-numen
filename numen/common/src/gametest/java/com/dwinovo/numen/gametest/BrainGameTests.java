@@ -1149,11 +1149,18 @@ public class BrainGameTests {
         for (var entry:java.util.List.of(java.util.Map.entry(leader.companion,targetA),java.util.Map.entry(worker,targetB))) {
             JsonObject args=new JsonObject();args.addProperty("action","run");args.addProperty("body",entry.getKey().getUUID().toString());
             args.addProperty("objective","walk independently");args.addProperty("code","return numen.move.walk("+GameTestKit.xyz(entry.getValue())+")");
-            calls.add(new com.dwinovo.numen.api.agent.provider.LlmToolCall(entry.getKey()==worker?"worker-walk":"leader-walk","team",args.toString()));
+            if (entry.getKey() == leader.companion) {
+                JsonObject lua = new JsonObject(); lua.addProperty("code", "return numen.move.walk("+GameTestKit.xyz(entry.getValue())+")");
+                calls.add(new com.dwinovo.numen.api.agent.provider.LlmToolCall("leader-walk", "lua", lua.toString()));
+            } else {
+                calls.add(new com.dwinovo.numen.api.agent.provider.LlmToolCall("worker-walk", "team", args.toString()));
+            }
         }
         leader.mind.replies.add(new ModelOutcome.Answered(new AssistantTurn("分工开始",calls,null),Usage.ZERO));
         for (int i=0;i<12;i++) leader.mind.say("收到任务结果");
         leader.loop.submitPrompt("两个身体分别走到目标");
+        Checks.assertTrue(helper, team.board().jobs().size()==2,
+                "coordinator Lua blocked the following worker dispatch until its walk finished");
         succeedWhen(helper,()->{
             Checks.assertTrue(helper,team.board().jobs().size()==2,"jobs were not dispatched to both bodies");
             Checks.assertTrue(helper,team.board().jobs().stream().allMatch(j->j.state().equals("done")),"jobs not completed: "+team.board().jobs());
@@ -1166,6 +1173,16 @@ public class BrainGameTests {
             Checks.assertTrue(helper,history.contains("team_job_finished")&&history.contains(worker.getUUID().toString()),"worker result did not reach shared history");
             Checks.assertTrue(helper,!history.contains("TOKEN_OWN_REPLY_MUST_NOT_RETURN"),"own public reply fed back to the brain");
             Checks.assertTrue(helper,history.split("TOKEN_SHARED_BROADCAST_ONCE",-1).length==2,"common broadcast was lost or duplicated");
+            leader.mind.holding = true;
+            int before = leader.mind.asked.size();
+            String longInput = "请记住" + "边界要求".repeat(100) + "完整末尾标记";
+            Checks.assertTrue(helper, com.dwinovo.numen.api.publicbot.PublicChat.deliver(server, null, "Kevin", longInput, false), "public input was rejected");
+            Checks.assertTrue(helper, leader.mind.asked.size()==before+1, "unnamed public input waited for batching");
+            Checks.assertTrue(helper, leader.mind.asked.getLast().messages().toString().contains("完整末尾标记"), "public input was silently truncated at 256 characters");
+            com.dwinovo.numen.api.publicbot.PublicChat.deliver(server, null, "Kevin", "优先处理这条新消息", false);
+            Checks.assertTrue(helper, leader.mind.asked.size()==before+2, "new public input waited for the previous model request");
+            leader.mind.holding = false;
+            leader.mind.release();
             var id=worker.getUUID();
             team.rename(id,"sol",message -> {});
             var renamed=NumenPlayer.findByUuid(server,id);

@@ -739,6 +739,7 @@ public final class ModLanguageData {
         adder.add("numen.cause.halt.death_by", "She died (%s)");
         adder.add("numen.cause.halt.removed", "She was removed from the server");
         adder.add("numen.cause.halt.removed_by", "She was removed from the server (%s)");
+        adder.add("numen.cause.halt.public_input", "A player sent a new message");
         adder.add("numen.cause.halt.disconnect", "You disconnected");
         adder.add("numen.cause.halt.external", "An external brain took over");
         adder.add("numen.cause.halt.dispose", "Her brain was reset");
@@ -1508,6 +1509,7 @@ public final class ModLanguageData {
         adder.add("numen.cause.halt.death_by", "她死了(%s)");
         adder.add("numen.cause.halt.removed", "她被请出了服务器");
         adder.add("numen.cause.halt.removed_by", "她被请出了服务器(%s)");
+        adder.add("numen.cause.halt.public_input", "玩家有新消息，优先处理");
         adder.add("numen.cause.halt.disconnect", "你断线了");
         adder.add("numen.cause.halt.external", "外接大脑接管了");
         adder.add("numen.cause.halt.dispose", "她的大脑被重置了");

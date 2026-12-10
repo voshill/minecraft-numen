@@ -17,6 +17,7 @@ package com.dwinovo.numen.api.agent.loop;
  * 攒在收件箱里的 {@code task_finished} 回来照样叫得醒她。
  */
 public enum HaltReason {
+    PUBLIC_INPUT("halt.public_input", "玩家有新消息，优先处理", false, false, false, null),
     OWNER_STOP("halt.owner_stop", "被主人打断", true, true, true, Hold.OWNER_STOP),
     DEATH("halt.death", "你死了", false, false, false, Hold.DEAD),
     REMOVED("halt.removed", "你的身体被请出了服务器", false, false, false, Hold.DEAD),

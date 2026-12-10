@@ -40,6 +40,32 @@ class AgentLoopTest extends LoopHarness {
         assertInstanceOf(ConvoState.Msg.Tool.class, transcript.lastMessage());
     }
 
+    @Test
+    void publicInputImmediatelyReplacesTheModelWithoutStoppingBodiesOrLosingHistory() {
+        ownerSays("old request");
+        Call old = model.last();
+        loop.prioritizePublicInput();
+        assertTrue(old.cancel().isCancelled());
+        assertEquals(List.of(false), tools.cancels);
+        ownerSays("new urgent request");
+        assertEquals(2, model.calls.size());
+        assertTrue(model.last().lastUser().contains("new urgent request"));
+        int count = events.size();
+        old.callTools(tool("late obsolete action"));
+        assertEquals(count, events.size());
+        assertTrue(tools.batch.isEmpty());
+        assertTrue(transcript.snapshot().toString().contains("old request"));
+    }
+
+    @Test
+    void publicInputDoesNotCutOffAWorkingTool() {
+        ownerSays("work");
+        model.last().callTools(tool("work"));
+        loop.prioritizePublicInput();
+        assertEquals(Phase.TOOLS, loop.phase());
+        assertTrue(tools.cancels.isEmpty());
+    }
+
     // ---- 外接大脑 ----
 
     @Nested

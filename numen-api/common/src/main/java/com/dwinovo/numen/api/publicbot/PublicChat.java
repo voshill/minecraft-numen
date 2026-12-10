@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 公屏说话 → 公共 AI 的 {@code public_chat} 事件。
  *
  * <p>公共 AI 没有主人,所以请求不来自某个人的面板,而来自公屏:谁说了什么,以事件交给她,事件里带着说话人、位置、
- * 距离与"有没有点她的名"。点名的消息打断她手上正在跑的脚本(身体上的活继续),闲聊只排队等下一轮。
+ * 距离与"有没有点她的名"。所有玩家消息立即叫醒共享脑;新输入优先于在途普通模型回答,身体后台任务继续。
  *
  * <p>线程:服务端主线程。
  */
@@ -51,10 +51,10 @@ public final class PublicChat {
                     + "格式:-- 状态:给Steve挖10个铁矿。玩家用 /zbot status 看到的就是这句。",
             "</public_role>");
 
-    /** 同一位玩家两条消息之间的最短间隔,免得刷屏烧 token。 */
+    /** 私人收件提示的最短间隔;消息本身从不因提示冷却而丢弃。 */
     private static final long COOLDOWN_MS = 2000;
     /** 单条消息最多交给她的字符数,超了截断。 */
-    private static final int MAX_CHARS = 256;
+    private static final int MAX_CHARS = 8192;
 
     private static final Map<UUID, Long> LAST = new ConcurrentHashMap<>();
 
@@ -66,9 +66,6 @@ public final class PublicChat {
         if (sender == null || sender instanceof NumenPlayer || text == null) {
             return;
         }
-        if (cooled(sender.getUUID())) {
-            return;
-        }
         deliver(sender.level().getServer(), sender, sender.getGameProfile().name(), text, false);
     }
 
@@ -76,11 +73,6 @@ public final class PublicChat {
     public static void fromPanel(ServerPlayer sender, String raw) {
         String text = raw == null ? "" : raw.strip();
         if (text.isEmpty()) {
-            return;
-        }
-        if (cooled(sender.getUUID())) {
-            sender.sendSystemMessage(Component.translatable(
-                    com.dwinovo.numen.api.data.ModLanguageData.Keys.NOTICE_PUBLIC_TOO_FAST));
             return;
         }
         MinecraftServer server = sender.level().getServer();
@@ -138,8 +130,15 @@ public final class PublicChat {
         try {
             var loop = com.dwinovo.numen.api.brain.CompanionLoops.get(team.brainId());
             if (loop.isEmpty()) return false;
+            // 玩家说话是指令入口,不等点名、主动性阈值或长身体程序收尾。
+            loop.get().prioritizePublicInput();
             loop.get().push(java.util.List.of(NumenEvents.entry(server.overworld().getOverworldClockTime(),
-                    EVENT, attrs, text, System.currentTimeMillis(), mentioned)));
+                    EVENT, attrs, text, System.currentTimeMillis(), true)));
+            if (sender != null && !receiptCooled(sender.getUUID())) {
+                String status = loop.get().phase() == com.dwinovo.numen.api.agent.loop.Phase.COMPACT
+                        ? "已收到，正在整理上下文，完成后优先处理。" : "已收到，正在处理你的消息。";
+                sender.sendSystemMessage(Component.literal(status).withStyle(net.minecraft.ChatFormatting.GRAY));
+            }
         } catch (RuntimeException e) {
             com.dwinovo.numen.api.Constants.LOG.warn("[numen-public] 公屏消息没能交给她", e);
             return false;
@@ -154,7 +153,7 @@ public final class PublicChat {
         LAST.remove(player);
     }
 
-    private static boolean cooled(UUID player) {
+    private static boolean receiptCooled(UUID player) {
         long now = System.currentTimeMillis();
         Long last = LAST.get(player);
         if (last != null && now - last < COOLDOWN_MS) {
@@ -164,7 +163,14 @@ public final class PublicChat {
         return false;
     }
 
-    /** 文本里有没有点她的名(整词匹配,允许前面带 @)。 */
+    private static boolean namePart(int cp, String name) {
+        // 英文玩家名可以紧贴中文指令,但不能误认 solstice 或 sol_2。
+        return cp == '_' || (Character.isLetterOrDigit(cp)
+                && !(Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN
+                && name.codePoints().noneMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN)));
+    }
+
+    /** 文本里有没有点她的名,允许中文指令紧贴英文名和前面的 @。 */
     static boolean mentions(String text, String botName) {
         if (botName == null || botName.isEmpty()) {
             return false;
@@ -173,9 +179,9 @@ public final class PublicChat {
         String n = botName.toLowerCase(Locale.ROOT);
         int i = t.indexOf(n);
         while (i >= 0) {
-            boolean leftOk = i == 0 || !Character.isLetterOrDigit(t.charAt(i - 1)) || t.charAt(i - 1) == '@';
+            boolean leftOk = i == 0 || !namePart(t.codePointBefore(i), botName) || t.charAt(i - 1) == '@';
             int end = i + n.length();
-            boolean rightOk = end >= t.length() || !Character.isLetterOrDigit(t.charAt(end));
+            boolean rightOk = end >= t.length() || !namePart(t.codePointAt(end), botName);
             if (leftOk && rightOk) {
                 return true;
             }
