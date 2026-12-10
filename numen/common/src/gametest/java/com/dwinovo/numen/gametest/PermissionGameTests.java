@@ -27,6 +27,18 @@ import static com.dwinovo.numen.gametest.GameTestKit.*;
 /** 权限层:主人的东西要问、分团挖掘、记住的同意与规则分层、右键与拿东西、原生通道上的退回。 */
 public class PermissionGameTests {
 
+    @GameTest(template = "floor16", timeoutTicks = 80, batch = "numen_permission")
+    public static void excavation_wrapper_reaches_worksite_service_with_positional_arguments(GameTestHelper helper) {
+        var body = spawnAt(helper, "gametest_excavate_args", new BlockPos(3,2,3), false);
+        ToolRun run = lua(body, "numen.work.excavate(1,3)");
+        succeedWhen(helper, () -> {
+            Checks.assertTrue(helper, run.done(), "excavation wrapper pending");
+            Checks.assertTrue(helper, !run.ranToTheEnd() && run.receipt().contains("public excavation only"),
+                    "wrapper must reach service, not fail argument decoding: " + run.receipt());
+            CompanionFactory.despawn(helper.getLevel().getServer(), body);
+        });
+    }
+
     @GameTest(template = "floor16", timeoutTicks = 100, batch = "numen_permission")
     public static void worksite_gates_live_tools_footing_and_missed_layer_blocks(GameTestHelper helper) {
         var body = spawnAt(helper, "gametest_worksite", new BlockPos(3, 2, 3), false);

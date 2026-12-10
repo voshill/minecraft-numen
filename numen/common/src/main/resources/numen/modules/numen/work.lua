@@ -109,7 +109,7 @@ function M.excavate(part, parts, opts)
   opts = opts or {}
   local cursor, layer, dug = opts.cursor or 0, opts.layer, 0
   for page = 1, 16 do
-    local b = numen.work.site_batch({part = part, parts = parts, cursor = cursor})
+    local b = numen.work.site_batch(part, parts, {cursor = cursor})
     if layer and b.layer ~= layer then
       raise("failed", "shared layer changed; start a new pass", nil, {dug = dug, layer = layer})
     end

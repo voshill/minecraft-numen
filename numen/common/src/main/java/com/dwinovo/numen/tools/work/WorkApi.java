@@ -51,7 +51,7 @@ public final class WorkApi {
     public record SiteBatch(int part, int parts, @Omitted("start at zero") Optional<Integer> cursor) {}
 
     @Fn("Read one bounded page of actual remaining terrain in your share of the current worksite layer; empty pages require no walking.")
-    @Example("local b = numen.work.site_batch({part=1,parts=3}); if #b.blocks > 0 then numen.work.dig(b.blocks) end")
+    @Example("local b = numen.work.site_batch(1,3); if #b.blocks > 0 then numen.work.dig(b.blocks) end")
     @Note("At most 512 columns read and 32 blocks returned. Pass next as cursor for the next page. All bodies use the same layer. "
             + "Use numen.work.excavate(part,parts) for a full pass. Never walk to a row coordinate before checking for actual work.")
     public static com.dwinovo.numen.api.permission.Worksite.ExcavationBatch site_batch(ServerCall call, SiteBatch args) {
