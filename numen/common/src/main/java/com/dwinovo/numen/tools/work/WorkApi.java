@@ -36,6 +36,18 @@ public final class WorkApi {
                 + "(library) walks to the drops and picks them up.", WorkApi.class);
     }
 
+    public record Site(@Doc("Verify the entire current shared layer and above before unlocking the next layer.")
+                       @Omitted("read status only") Optional<Boolean> advance) {}
+
+    @Fn("Read the server-approved excavation mask, shared layer and verification result; optionally request next-layer verification.")
+    @Example("local site = numen.work.site(); print(site.layer, site.rows)")
+    @Example("numen.work.site({advance=true})")
+    @Note("Advance starts a bounded read-only scan over several ticks. It never digs or loads chunks. Query again after a few seconds. "
+            + "Remaining terrain or unloaded columns prevent descent. Split these exact row intervals across bodies on the same layer.")
+    public static com.dwinovo.numen.api.permission.Worksite.ExcavationStatus site(ServerCall call, Site args) {
+        return com.dwinovo.numen.api.permission.Permission.worksiteStatus(call.her(), args.advance().orElse(false));
+    }
+
     /** 挖哪几格、至多几格。 */
     public record Dig(@Doc("What to dig, as many as you like: a Block from a query is dug only while that cell still "
             + "holds that block; a Pos is dug whatever it holds, air and fluid skipped; a Cluster from "

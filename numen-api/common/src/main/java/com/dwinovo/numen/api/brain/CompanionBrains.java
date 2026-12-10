@@ -85,7 +85,8 @@ public final class CompanionBrains {
                 () -> server.overworld().getOverworldClockTime(), () -> server.overworld().getGameTime(), rooms,
                 () -> com.dwinovo.numen.api.publicbot.PublicOwner.is(owner)
                         ? com.dwinovo.numen.api.publicbot.PublicTeam.ROLE
-                            + com.dwinovo.numen.api.publicbot.PublicTeam.of(server).runtime() : ""));
+                            + com.dwinovo.numen.api.publicbot.PublicTeam.of(server).runtime()
+                            + ModelServices.of(server).settings().worksite().runtime() : ""));
         CompanionLoops.install(owner, loop, link, rooms);
         return loop;
     }

@@ -27,6 +27,39 @@ import static com.dwinovo.numen.gametest.GameTestKit.*;
 /** 权限层:主人的东西要问、分团挖掘、记住的同意与规则分层、右键与拿东西、原生通道上的退回。 */
 public class PermissionGameTests {
 
+    @GameTest(template = "floor16", timeoutTicks = 100, batch = "numen_permission")
+    public static void worksite_gates_live_tools_footing_and_missed_layer_blocks(GameTestHelper helper) {
+        var body = spawnAt(helper, "gametest_worksite", new BlockPos(3, 2, 3), false);
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(4, 2, 3));
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        var site = new com.dwinovo.numen.api.permission.Worksite("test", level.dimension().identifier().toString(),
+                pos.getY(), pos.getY() - 2, pos.getY(),
+                java.util.Map.of(pos.getZ(), List.of(new com.dwinovo.numen.api.permission.Worksite.ExcavationSpan(pos.getX(), pos.getX()))),
+                java.util.Set.of("minecraft:stone"), java.util.Set.of());
+        var gate = new com.dwinovo.numen.api.permission.Gate(
+                new com.dwinovo.numen.api.permission.Actor(body.getUUID(), body.getName().getString(), body.getOwnerUuid()),
+                com.dwinovo.numen.api.permission.Layers.policy(com.dwinovo.numen.permission.Mode.BYPASS, List.of(),
+                        com.dwinovo.numen.permission.RuleSet.EMPTY, com.dwinovo.numen.permission.RuleSet.EMPTY),
+                new com.dwinovo.numen.api.permission.PlacedBlocks(), com.dwinovo.numen.api.permission.Structures.NONE,
+                false, List.of(), com.dwinovo.numen.api.permission.Hits.NONE, site, site.dimension(), "");
+        var action = com.dwinovo.numen.api.permission.Action.breakBlock(pos, level.getBlockState(pos));
+        Checks.assertTrue(helper, gate.judgeLive(action, level).allowed(), "preflight must allow tool auto-selection");
+        Checks.assertTrue(helper, !gate.judgeStrike(action, level).allowed(), "barehand strike must be refused");
+        body.getInventory().setItem(body.getInventory().getSelectedSlot(), new ItemStack(Items.DIAMOND_PICKAXE));
+        Checks.assertTrue(helper, gate.judgeStrike(action, level).allowed(), "suitable held pick must pass");
+        body.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+        Checks.assertTrue(helper, !gate.judgeStrike(action, level).allowed(), "must not remove own footing");
+        var missed = new com.dwinovo.numen.api.permission.WorksiteScan(site);
+        missed.step(level, level::hasChunkAt, p -> p.getY() + 1, 64);
+        Checks.assertTrue(helper, missed.done() && !missed.problem().isEmpty(), "current-layer terrain must block descent");
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        var clear = new com.dwinovo.numen.api.permission.WorksiteScan(site);
+        clear.step(level, level::hasChunkAt, p -> p.getY() + 1, 64);
+        Checks.assertTrue(helper, clear.done() && clear.problem().isEmpty(), "clear layer must verify");
+        helper.succeed();
+    }
+
     /** 权限用例要的是没有放置记录的场景,同伴拉起来不碰记录。 */
     private static NumenPlayer spawnAt(GameTestHelper helper, String name, BlockPos rel, boolean creative) {
         return spawnBare(helper, name, rel, creative);

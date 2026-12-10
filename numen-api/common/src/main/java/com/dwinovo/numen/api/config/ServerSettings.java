@@ -25,6 +25,7 @@ public final class ServerSettings {
     public static final String FILE = "server.json";
 
     private final JsonDoc doc;
+    private final com.dwinovo.numen.api.permission.WorksiteStore worksite;
     private final boolean dedicated;
     private volatile long dailyTokenLimit;
     private volatile int maxCompanions;
@@ -37,11 +38,13 @@ public final class ServerSettings {
     public ServerSettings(Home server, boolean dedicated) {
         this.doc = new JsonDoc(server.file(FILE), JsonDoc.Format.of(1), server.io());
         this.dedicated = dedicated;
+        this.worksite = new com.dwinovo.numen.api.permission.WorksiteStore(server);
         reload();
     }
 
     /** 重新读文件;文件不在就写一份缺省的,免得管理员不知道有这一项。 */
     public synchronized void reload() {
+        worksite.reload();
         dailyTokenLimit = 0;
         maxCompanions = 0;
         hardRules = true;
@@ -119,6 +122,8 @@ public final class ServerSettings {
         this.unknownAsOther = unknownAsOther;
         doc.write(toJson());
     }
+
+    public com.dwinovo.numen.api.permission.WorksiteStore worksite() { return worksite; }
 
     private JsonObject toJson() {
         JsonObject root = new JsonObject();

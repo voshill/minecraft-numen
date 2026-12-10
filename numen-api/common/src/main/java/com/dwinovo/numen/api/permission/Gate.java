@@ -30,6 +30,9 @@ public final class Gate {
     private final boolean unknownAsOther;
     private final List<ConsentItem> granted;
     private final Hits hits;
+    private final Worksite worksite;
+    private final String dimension;
+    private final String worksiteProblem;
 
     /**
      * @param actor      要动手的同伴是谁、她的名字与主人;测试可传 {@link Actor#NOBODY}
@@ -43,6 +46,14 @@ public final class Gate {
      */
     public Gate(Actor actor, Policy policy, PlacedBlocks placed, Structures structures, boolean unknownAsOther,
                 List<ConsentItem> granted, Hits hits) {
+        this(actor, policy, placed, structures, unknownAsOther, granted, hits, null, "", "");
+    }
+
+    public Gate(Actor actor, Policy policy, PlacedBlocks placed, Structures structures, boolean unknownAsOther,
+                List<ConsentItem> granted, Hits hits, Worksite worksite, String dimension, String worksiteProblem) {
+        this.worksite = worksite;
+        this.dimension = dimension;
+        this.worksiteProblem = worksiteProblem;
         this.actor = actor;
         this.policy = policy;
         this.placed = placed;
@@ -73,6 +84,20 @@ public final class Gate {
         return verdict;
     }
 
+    /** 实际鼠标落点才检查主手与脚下;任务预审发生在自动换工具和走位之前。 */
+    public Verdict judgeStrike(Action action, ServerLevel level) {
+        Verdict verdict = judgeLive(action, level);
+        if (verdict.allowed() && worksite != null && action.kind() == com.dwinovo.numen.permission.Verb.BREAK) {
+            var body = level.getServer().getPlayerList().getPlayer(actor.id());
+            if (body != null) {
+                if (action.pos().equals(body.blockPosition().below())) return Verdict.deny("worksite: move off the block before removing your footing");
+                Verdict tool = worksite.tool(action, body.getMainHandItem());
+                if (tool != null) return tool;
+            }
+        }
+        return verdict;
+    }
+
     /** 任何线程:把 {@link #judge} 问出来的动作写成一条征询,与裁决同一份视图。 */
     public ConsentItem consentItem(Action action, Verdict verdict, BlockGetter view) {
         return ConsentItem.of(action, verdict, facts(view, null));
@@ -88,6 +113,16 @@ public final class Gate {
     }
 
     private Verdict decide(Action action, Facts facts) {
+        if (!worksiteProblem.isEmpty() && (action.kind() == com.dwinovo.numen.permission.Verb.BREAK
+                || action.kind() == com.dwinovo.numen.permission.Verb.PLACE || action.kind() == com.dwinovo.numen.permission.Verb.COMMAND))
+            return Verdict.deny(worksiteProblem);
+        if (worksite != null) {
+            PlacedBlocks.Placer placer = action.pos() == null || placed == null ? null : placed.placerIn(facts.view(), action.pos());
+            boolean scaffold = placer != null && placer.way() == PlacedBlocks.Way.PATH
+                    && actor.owner() != null && actor.owner().equals(placer.owner());
+            Verdict limit = worksite.judge(action, dimension, scaffold);
+            if (limit != null) return limit;
+        }
         return policy.judge(new ActView(action, facts), hit -> granted.stream().anyMatch(g -> g.covers(action, hit)));
     }
 }

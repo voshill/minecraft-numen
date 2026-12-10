@@ -39,9 +39,24 @@ public final class Permission {
         Policy policy = sharedWorld(companion)
                 ? Layers.sharedWorld(modeOf(companion), hard, rules, FactoryRules.layer())
                 : Layers.policy(modeOf(companion), hard, rules, FactoryRules.layer());
+        WorksiteStore worksite = com.dwinovo.numen.api.brain.ModelServices.of(level.getServer()).settings().worksite();
         return new Gate(actor, policy, PlacedBlocks.of(level),
                 Structures.capture(level, companion.blockPosition(), Structures.CAPTURE_RADIUS_CHUNKS),
-                config.unknownAsOther(), ConsentDesk.of(companion).granted(), store == null ? Hits.NONE : store::hit);
+                config.unknownAsOther(), ConsentDesk.of(companion).granted(), store == null ? Hits.NONE : store::hit,
+                sharedWorld(companion) ? worksite.snapshot() : null, level.dimension().identifier().toString(),
+                sharedWorld(companion) ? worksite.problem() : "");
+    }
+
+    /** 工作区可能被 /reload 收紧,持续按住同一格时也必须重新裁决。 */
+    public static boolean recheckStrike(net.minecraft.server.level.ServerPlayer body) {
+        if (!(body instanceof NumenPlayer companion) || !sharedWorld(companion)) return false;
+        WorksiteStore store = com.dwinovo.numen.api.brain.ModelServices.of(body.level().getServer()).settings().worksite();
+        return store.snapshot() != null || !store.problem().isEmpty();
+    }
+
+    public static Worksite.ExcavationStatus worksiteStatus(NumenPlayer companion, boolean advance) {
+        if (!sharedWorld(companion)) return new Worksite.ExcavationStatus(false, "", 0, 0, false, List.of(), "public excavation only");
+        return com.dwinovo.numen.api.brain.ModelServices.of(companion.level().getServer()).settings().worksite().status(advance);
     }
 
     public static boolean sharedWorld(NumenPlayer companion) {

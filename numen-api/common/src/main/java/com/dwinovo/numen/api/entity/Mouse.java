@@ -283,7 +283,7 @@ public class Mouse {
             return Strike.MISSED;
         }
         BlockPos pos = hit.getBlockPos().immutable();
-        if (!pos.equals(pressing())) {
+        if (!pos.equals(pressing()) || Permission.recheckStrike(body)) {
             Refusal refusal = firstRefusal(intents(hit, true));
             if (refusal != null) {
                 release();
@@ -660,7 +660,7 @@ public class Mouse {
             return null;
         }
         Gate gate = Permission.gateFor(companion);
-        Verdict verdict = gate.judgeLive(action, companion.level());
+        Verdict verdict = gate.judgeStrike(action, companion.level());
         return switch (verdict.kind()) {
             case ALLOW -> null;
             case DENY -> new Refusal.Denied(verdict);
