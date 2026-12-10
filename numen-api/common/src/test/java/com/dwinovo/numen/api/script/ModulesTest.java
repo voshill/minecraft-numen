@@ -58,6 +58,24 @@ class ModulesTest {
     }
 
     @Test
+    void packagedTextCanBeAdoptedWithoutReplacingAdministratorDefaults() throws IOException {
+        String name = "gt.shipped_repair";
+        var handle = BuiltinModules.register(name, NEWER);
+        try {
+            Modules modules = modules();
+            builtin(name, BASE);
+            String packaged = ModuleApi.shipped(null, new ModuleApi.Named(name));
+            assertEquals(NEWER, packaged);
+            assertEquals(BASE, modules.code(name));
+            modules.save(name, packaged);
+            assertEquals(NEWER, modules.code(name));
+            assertEquals(BASE, Files.readString(server(name)));
+        } finally {
+            handle.close();
+        }
+    }
+
+    @Test
     void aBuiltinModuleIsReadFromTheServerDirectoryAndIsNotHers() {
         Modules modules = modules();
         builtin("gt.layer", BASE);

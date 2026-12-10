@@ -124,6 +124,15 @@ public final class ModuleApi {
                 : whose(m, name), modules.stats(name)), factory, factory ? builtin.code() : m.code());
     }
 
+    @Fn("Read the module text packaged in the installed mod, even when the server default has administrator edits.")
+    @Example("local code = numen.module.shipped(\"numen.work\")")
+    @Note("Read-only. Does not replace server files or personal modules. Use module.save explicitly to adopt or merge it.")
+    public static String shipped(ServerCall call, Named args) {
+        BuiltinModules.Builtin builtin = BuiltinModules.get(args.name());
+        if (builtin == null) throw new ApiError(ErrorKind.NOT_FOUND, "no packaged module named " + args.name(), null);
+        return builtin.code();
+    }
+
     /** 存什么、存在哪个名字下。 */
     public record Save(@Doc("The module: a first comment line saying what it does, functions put in a table, and "
             + "that table returned (local M = {} … function M.chop(tree) … end … return M).") String code,
