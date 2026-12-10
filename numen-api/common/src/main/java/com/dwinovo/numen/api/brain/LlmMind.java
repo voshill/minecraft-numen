@@ -66,7 +66,8 @@ public final class LlmMind implements Mind {
         CompletableFuture<NumenLlmClient.ChatResult> result;
         Keys.Found key = library.key(provider);
         try {
-            result = NumenLlmClient.forEndpoint(library.resolve(provider)).chatStreaming(request.messages(),
+            result = NumenLlmClient.forEndpoint(request.conciseSummary()
+                    ? library.resolve(provider).withoutThinking() : library.resolve(provider)).chatStreaming(request.messages(),
                     request.tools(), request.systemPrompt(), companion.toString(), cancel, delta -> {
                         if (!cancel.isCancelled()) {
                             onDelta.accept(new ModelPort.Delta(delta.content(), delta.reasoning()));

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockItemPlaceMixin",
+    "PersistentDifficultyMixin",
     "BoatAccessor",
     "ItemEntityTouchMixin",
     "PlayerAdvancementsRewardMixin",

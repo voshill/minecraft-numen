@@ -35,6 +35,18 @@ class EndpointResolverTest {
         return EndpointResolver.resolve(p, CATALOG, "10.0.0.1:7890");
     }
 
+    @Test void summaryThinkingOverrideDoesNotMutateNormalTurns() {
+        var original = resolve(profile("deepseek", "deepseek-v4-flash"));
+        var summary = original.withoutThinking();
+        assertEquals(ThinkingLevel.OFF, summary.options().thinking());
+        assertEquals(ThinkingLevel.AUTO, original.options().thinking());
+        assertEquals(original.options().maxTokens(), summary.options().maxTokens());
+        var request = com.dwinovo.numen.api.agent.provider.LlmProvider.of(summary.compat()).buildRequestBody(
+                summary.model(), "checkpoint", java.util.List.of(), new com.google.gson.JsonArray(),
+                summary.optionsFor(1000,8192), "test");
+        assertEquals("disabled", request.getAsJsonObject("thinking").get("type").getAsString());
+    }
+
     @Test void summaryCeilingCannotRaiseTheConfiguredOrWindowSafeBudget() {
         LlmEndpoint e = resolve(profile("deepseek", "deepseek-v4-flash"));
         assertEquals(3072, e.optionsFor(100_000, 3072).maxTokens());

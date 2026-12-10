@@ -33,7 +33,7 @@ public final class Compactor implements MemoryPort {
 
     /** 自动整理的下限:短于这个数不值得自己动手。手动 {@code /compact} 不看它。 */
     private static final int MIN_COMPACT_MESSAGES = 8;
-    static final int SUMMARY_MAX_OUTPUT_TOKENS = 3072;
+    static final int SUMMARY_MAX_OUTPUT_TOKENS = 8192;
     /** Circuit breaker: stop auto-retrying after this many consecutive failures. */
     private static final int MAX_COMPACT_FAILURES = 3;
 
@@ -169,11 +169,15 @@ public final class Compactor implements MemoryPort {
     /** 上一次对话请求的实测体量(服务端报的 prompt tokens);0 = 还不知道。 */
     private long lastPromptTokens;
     /** 有一条还没被闸门问过的对话回复;问过一次就清掉——一次回复之后最多触发一次。 */
-    private boolean responseUnchecked;
+    private boolean responseUnchecked = true;
     /** 那条回复带着实测用量。没有就退到估算。 */
     private boolean responseMeasured;
     /** 自动压缩连着失败的次数——熔断用。 */
     private int failures;
+    private long lastFailureMs;
+    private final java.util.function.LongSupplier now;
+    private static final long FAILURE_COOLDOWN_MS = 60_000;
+
 
     /**
      * @param name          日志里认这只同伴用的名字
@@ -182,6 +186,12 @@ public final class Compactor implements MemoryPort {
      * @param endpoint      这只同伴此刻绑定的端点:上下文窗口、预留与近段预算取自它,历史按它真正会发出去的样子估量
      */
     public Compactor(String name, ConvoState convo, ConvoLog log, Supplier<LlmEndpoint> endpoint) {
+        this(name, convo, log, endpoint, System::currentTimeMillis);
+    }
+
+    Compactor(String name, ConvoState convo, ConvoLog log, Supplier<LlmEndpoint> endpoint,
+              java.util.function.LongSupplier now) {
+        this.now = now;
         this.name = name;
         this.convo = convo;
         this.log = log;
@@ -238,6 +248,9 @@ public final class Compactor implements MemoryPort {
         List<ConvoState.Msg> history = convo.snapshot();
         long contextTokens = responseMeasured ? lastPromptTokens : estimateContextTokens(history, current);
         int threshold = current.compactionThreshold();
+        if (failures >= MAX_COMPACT_FAILURES && now.getAsLong() - lastFailureMs >= FAILURE_COOLDOWN_MS) {
+            failures = 0;
+        }
         // 切分后没有新消息可总结(只剩上一份摘要)时压不出东西:同一份判据 plan 给,压了也是白烧一次请求
         boolean due = contextTokens > threshold
                 && history.size() >= MIN_COMPACT_MESSAGES
@@ -297,7 +310,7 @@ public final class Compactor implements MemoryPort {
 
     /** 一份摘要请求:不带工具,系统提示只说"写摘要";要摘要的历史写成文字放在一条 user 消息里。 */
     private static ModelRequest summaryRequest(String promptText) {
-        return new ModelRequest(List.of(new ConvoState.Msg.User(promptText)), List.of(), SUMMARIZATION_SYSTEM_PROMPT, SUMMARY_MAX_OUTPUT_TOKENS);
+        return new ModelRequest(List.of(new ConvoState.Msg.User(promptText)), List.of(), SUMMARIZATION_SYSTEM_PROMPT, SUMMARY_MAX_OUTPUT_TOKENS, true);
     }
 
     private static String withFocus(String prompt, String focus) {
@@ -398,6 +411,7 @@ public final class Compactor implements MemoryPort {
             @Override
             public void failed(String why) {
                 failures++;
+                lastFailureMs = now.getAsLong();
                 // The conversation is untouched — the turn just runs uncompacted.
                 AiLog.LOG.warn("[numen-entity#{}] compaction failed ({}/{}): {}",
                         name, failures, MAX_COMPACT_FAILURES, why);

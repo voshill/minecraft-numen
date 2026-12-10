@@ -92,7 +92,7 @@ class CompactorTest {
         var before = convo.snapshot();
         var compact = compactor(convo, log).compaction(false, "").orElseThrow();
         assertFalse(compact.apply(List.of(new ModelOutcome.Answered(
-                new AssistantTurn("unfinished", List.of(), null), new Usage(9000, 3072, 0, 0)))));
+                new AssistantTurn("unfinished", List.of(), null), new Usage(9000, 8192, 0, 0)))));
         assertEquals(before, convo.snapshot());
     }
 
@@ -173,6 +173,27 @@ class CompactorTest {
         MemoryPort.Compaction cut = compactor(convo, log).compaction(true, "").orElseThrow();
 
         assertFalse(cut.apply(answered("  ")));
+        assertEquals(before, convo.snapshot());
+    }
+
+    @Test void restoredOversizedHistoryCompactsBeforeTheFirstNormalRequest(@TempDir Path dir) {
+        var log = logIn(dir);
+        var c = compactor(deepseekHistory(100, log), log, DEEPSEEK);
+        assertTrue(c.compactionDue());
+        assertFalse(c.compactionDue());
+    }
+
+    @Test void failedCompactionCanRecoverAfterACooldownWithoutClearingHistory(@TempDir Path dir) {
+        var clock = new java.util.concurrent.atomic.AtomicLong(1_000_000);
+        var convo = historyOf(12, logIn(dir));
+        var before = convo.snapshot();
+        var c = new Compactor("test", convo, logIn(dir), () -> PLAIN, clock::get);
+        for (int i=0;i<3;i++) c.compaction(true, "").orElseThrow().failed("capped");
+        c.on(turnUsed(WINDOW));
+        assertFalse(c.compactionDue());
+        clock.addAndGet(60_000);
+        c.on(turnUsed(WINDOW));
+        assertTrue(c.compactionDue());
         assertEquals(before, convo.snapshot());
     }
 
@@ -332,7 +353,8 @@ class CompactorTest {
         assertEquals(1, request.messages().size(), "整段历史不作为一串消息发出去,免得模型接着往下说");
         assertTrue(request.tools().isEmpty());
         assertEquals(Compactor.SUMMARIZATION_SYSTEM_PROMPT, request.systemPrompt());
-        assertEquals(3072, request.outputLimitTokens());
+        assertEquals(8192, request.outputLimitTokens());
+        assertTrue(request.conciseSummary());
         String prompt = ((ConvoState.Msg.User) request.messages().get(0)).content();
         assertTrue(prompt.startsWith("<conversation>\n[User]: 主人说第0句"), prompt.substring(0, 40));
         assertTrue(prompt.contains("[Assistant]: 好的\n\n[Assistant tool calls]: lua(code=\"goto()\")"));

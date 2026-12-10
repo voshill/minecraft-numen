@@ -97,6 +97,13 @@ public record LlmEndpoint(String providerId, String baseUrl, Map<String, String>
         return options.withMaxTokens((int) Math.min(desired, Math.max(1, room)));
     }
 
+    /** Checkpoint summarization does not need deliberation; ordinary turns retain their settings. */
+    public LlmEndpoint withoutThinking() {
+        return new LlmEndpoint(providerId, baseUrl, headers, apiKey, proxy, model, contextWindow, compat,
+                new RequestOptions(options.temperature(), options.maxTokens(),
+                        com.dwinovo.numen.api.agent.catalog.ThinkingLevel.OFF), reserveTokens, keepRecentTokens);
+    }
+
     /** A per-request ceiling may only lower the configured/window-safe output budget. */
     public RequestOptions optionsFor(int inputTokens, int outputLimitTokens) {
         RequestOptions normal = optionsFor(inputTokens);
