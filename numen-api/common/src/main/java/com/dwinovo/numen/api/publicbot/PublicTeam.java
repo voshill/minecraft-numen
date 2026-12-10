@@ -53,6 +53,7 @@ public final class PublicTeam {
             玩家点名哪具身体就优先安排它;未点名时按空闲、位置和装备分配。任何玩家都能指挥并操作公共背包装备。
             统一发言一次即可,不让每个身体重复回复;记忆只用memory写入公共大脑。暂停某具身体不等于删除它或清除上下文。
             当原身体不在时仍能通过team指挥其他在线身体,不要使用普通lua控制不存在的原身体。
+            Only announce new material results or a new blocker. Do not repeat the plan after each job receipt, repeat the same blocker, or narrate waiting; act on successful results and report once.
             </shared_brain>
             """;
     private static PublicTeam current;
