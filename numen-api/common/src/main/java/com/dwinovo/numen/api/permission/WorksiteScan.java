@@ -14,6 +14,8 @@ public final class WorksiteScan {
     private int y = Integer.MIN_VALUE;
     private boolean done;
     private String problem = "";
+    private int remaining;
+    private BlockPos first;
 
     public WorksiteScan(Worksite site) {
         this.site = site;
@@ -34,10 +36,16 @@ public final class WorksiteScan {
             if (!loaded.test(column)) { problem = "unloaded column " + column.toShortString() + "; visit it before verification"; done = true; return; }
             if (y == Integer.MIN_VALUE) y = Math.max(site.layer(), top.applyAsInt(column));
             BlockPos pos = column.atY(y);
-            if (site.editable(pos, view.getBlockState(pos))) { problem = "remaining terrain at " + pos.toShortString(); done = true; return; }
+            if (site.editable(pos, view.getBlockState(pos))) {
+                remaining++;
+                if (first == null) first = pos;
+            }
             if (--y < site.layer()) { cursor++; y = Integer.MIN_VALUE; }
         }
-        if (cursor == columns.size()) done = true;
+        if (cursor == columns.size()) {
+            done = true;
+            if (remaining > 0) problem = "verified scan: " + remaining + " remaining terrain blocks; first at " + first.toShortString();
+        }
     }
 
     public boolean done() { return done; }

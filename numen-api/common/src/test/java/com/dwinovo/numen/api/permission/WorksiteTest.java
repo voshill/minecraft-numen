@@ -83,6 +83,7 @@ class WorksiteTest {
         scan.step(world, p -> true, p -> 72, 100);
         assertTrue(scan.done());
         assertTrue(scan.problem().contains("7, 72, 1"));
+        assertTrue(scan.problem().contains("1 remaining terrain blocks"));
         WorksiteScan unloaded = new WorksiteScan(site());
         unloaded.step(world, p -> p.getX() != 2, p -> 72, 100);
         assertTrue(unloaded.problem().contains("unloaded"));
@@ -139,6 +140,45 @@ class WorksiteTest {
         Files.writeString(dir.resolve(WorksiteStore.FILE), root.toString());
         store.reload();
         assertEquals(70, store.snapshot().layer());
+    }
+
+    @Test void actualTargetPagesSkipAirSupportsAndOtherShares() {
+        FakeWorld world = new FakeWorld();
+        world.set(new BlockPos(1,70,1), Blocks.STONE.defaultBlockState());
+        world.set(new BlockPos(3,70,1), Blocks.STONE.defaultBlockState());
+        world.set(new BlockPos(7,70,1), Blocks.DIRT.defaultBlockState());
+        var a = site().batch(world, p -> true, 1, 2, 0);
+        var b = site().batch(world, p -> true, 2, 2, 0);
+        assertEquals(List.of(new BlockPos(1,70,1)), a.blocks());
+        assertEquals(List.of(new BlockPos(7,70,1)), b.blocks());
+        assertTrue(a.complete() && b.complete());
+        assertTrue(site().batch(world, p -> true, 1, 2, a.next()).blocks().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> site().batch(world, p -> false, 1, 2, 0));
+        Map<Integer,List<Worksite.ExcavationSpan>> rows = Map.of(1,List.of(new Worksite.ExcavationSpan(1,700)));
+        var large = new Worksite("page",site().dimension(),70,63,70,rows,Set.of("minecraft:stone"),Set.of());
+        var empty = large.batch(world, p -> true, 1, 1, 0);
+        assertEquals(512, empty.next());
+        assertFalse(empty.complete());
+        assertTrue(large.batch(world,p -> true,1,1,512).complete());
+    }
+
+    @Test void worksiteCannotBuildAnElevatedRoadOrExtendItWithItsOwnScaffolds() {
+        FakeWorld world = new FakeWorld();
+        BlockPos floor = new BlockPos(1,67,1);
+        world.set(floor,Blocks.STONE.defaultBlockState());
+        var placed = new PlacedBlocks();
+        assertTrue(site().lowScaffold(floor.above(),world,placed));
+        assertTrue(site().lowScaffold(floor.above(2),world,placed));
+        assertFalse(site().lowScaffold(floor.above(3),world,placed));
+        BlockPos scaffold = floor.above(2);
+        world.set(scaffold,Blocks.DIRT.defaultBlockState());
+        placed.record(scaffold,new PlacedBlocks.Placer(java.util.UUID.randomUUID(),"bot",null,PlacedBlocks.Way.PATH));
+        assertFalse(site().lowScaffold(scaffold.above(),world,placed));
+        var gate = new Gate(Actor.NOBODY,Layers.policy(Mode.BYPASS,List.of(),RuleSet.EMPTY,RuleSet.EMPTY),placed,
+                Structures.NONE,false,List.of(),Hits.NONE,site(),site().dimension(),"");
+        assertFalse(gate.judge(Action.place(scaffold.above(),Blocks.AIR.defaultBlockState(),Items.DIRT),world).allowed());
+        assertTrue(gate.judge(Action.useBlock(new BlockPos(3,70,1),Blocks.CHEST.defaultBlockState()),world).allowed());
+        assertTrue(gate.judge(Action.take(new BlockPos(3,70,1),Blocks.CHEST.defaultBlockState(),Items.COPPER_INGOT),world).allowed());
     }
 
     private static String config() {

@@ -48,6 +48,16 @@ public final class WorkApi {
         return com.dwinovo.numen.api.permission.Permission.worksiteStatus(call.her(), args.advance().orElse(false));
     }
 
+    public record SiteBatch(int part, int parts, @Omitted("start at zero") Optional<Integer> cursor) {}
+
+    @Fn("Read one bounded page of actual remaining terrain in your share of the current worksite layer; empty pages require no walking.")
+    @Example("local b = numen.work.site_batch({part=1,parts=3}); if #b.blocks > 0 then numen.work.dig(b.blocks) end")
+    @Note("At most 512 columns read and 32 blocks returned. Pass next as cursor for the next page. All bodies use the same layer. "
+            + "Use numen.work.excavate(part,parts) for a full pass. Never walk to a row coordinate before checking for actual work.")
+    public static com.dwinovo.numen.api.permission.Worksite.ExcavationBatch site_batch(ServerCall call, SiteBatch args) {
+        return com.dwinovo.numen.api.permission.Permission.worksiteBatch(call.her(), args.part(), args.parts(), args.cursor().orElse(0));
+    }
+
     /** 挖哪几格、至多几格。 */
     public record Dig(@Doc("What to dig, as many as you like: a Block from a query is dug only while that cell still "
             + "holds that block; a Pos is dug whatever it holds, air and fluid skipped; a Cluster from "

@@ -59,6 +59,17 @@ public final class Permission {
         return com.dwinovo.numen.api.brain.ModelServices.of(companion.level().getServer()).settings().worksite().status(advance);
     }
 
+    public static Worksite.ExcavationBatch worksiteBatch(NumenPlayer companion, int part, int parts, int cursor) {
+        if (!sharedWorld(companion)) throw new IllegalArgumentException("public excavation only");
+        WorksiteStore store = com.dwinovo.numen.api.brain.ModelServices.of(companion.level().getServer()).settings().worksite();
+        if (!store.problem().isEmpty()) throw new IllegalArgumentException(store.problem());
+        Worksite site = store.snapshot();
+        if (site == null) throw new IllegalArgumentException("no worksite configured");
+        if (!site.dimension().equals(companion.level().dimension().identifier().toString()))
+            throw new IllegalArgumentException("worksite is in another dimension");
+        return site.batch(companion.level(), companion.level()::hasChunkAt, part, parts, cursor);
+    }
+
     public static boolean sharedWorld(NumenPlayer companion) {
         return com.dwinovo.numen.api.publicbot.PublicBot.is(companion)
                 && com.dwinovo.numen.api.brain.ModelServices.of(companion.level().getServer()).settings().publicMode();

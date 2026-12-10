@@ -98,4 +98,33 @@ function M.mine(cluster)
   end
 end
 
+---Excavate your fixed share of the server-approved shared layer, once. Empty columns never cause movement.
+---Actual targets come from site_batch (protected columns excluded); dig selects tools and reachable standing spots.
+---Stops on any error or incomplete dig so failures cannot be reported as completed work. Does not descend a layer.
+---@param part integer 1-based body share
+---@param parts integer Number of shares, 1 to 3
+---@param opts? table cursor = resume cursor; layer = layer associated with that cursor.
+---@return table result Actual dug count, layer, next cursor and complete flag; resume an incomplete pass.
+function M.excavate(part, parts, opts)
+  opts = opts or {}
+  local cursor, layer, dug = opts.cursor or 0, opts.layer, 0
+  for page = 1, 16 do
+    local b = numen.work.site_batch({part = part, parts = parts, cursor = cursor})
+    if layer and b.layer ~= layer then
+      raise("failed", "shared layer changed; start a new pass", nil, {dug = dug, layer = layer})
+    end
+    layer = b.layer
+    if #b.blocks > 0 then
+      local r = numen.work.dig(b.blocks)
+      dug = dug + r.dug
+      if r.left > 0 then
+        raise("out_of_reach", "excavation incomplete; do not advance", nil, {dug = dug, left = r.left, nearest = r.nearest})
+      end
+    end
+    if b.complete then return {dug = dug, layer = layer, complete = true, next = b.next} end
+    cursor = b.next
+  end
+  return {dug = dug, layer = layer, complete = false, next = cursor}
+end
+
 return M

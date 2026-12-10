@@ -83,7 +83,7 @@ public final class WorksiteStore {
         if (!problem.isEmpty()) return "<worksite>Excavation locked: repair worksite.json.</worksite>";
         Worksite current = site;
         if (current == null) return "";
-        return "<worksite>Authoritative server excavation contract overrides obsolete mountain rectangles/arrays in memories/modules. "
+        return "<worksite>Authoritative server excavation contract overrides obsolete mountain rectangles/arrays in memories/modules. Only report a layer-wide remaining count from a completed site verification message, never from a partial batch or a requested dig count. For excavation dispatch numen.work.excavate(1,3), (2,3), (3,3) to the three bodies; it reads only actual remaining targets. A pass is bounded: if complete=false, resume that body with {cursor=result.next,layer=result.layer}; this is not a finished sector. Do not walk to raw row coordinates, do not generate your own rectangle loops, do not swallow dig failures or count a requested batch as dug. For resupply use numen.gui.container(pos), read window.slots or numen.gui.count(item); a failed/obstructed click does not prove a chest is empty. "
                 + "Only approved coast/obsidian mask, shared layer Y=" + current.layer() + ", last excavation layer=" + current.lastLayer()
                 + "; retain Y=" + (current.lastLayer() - 1) + ". Query numen.work.site() for exact rows; use those rows to partition "
                 + "the SAME layer among ALL available bodies, never a bounding rectangle. After all bodies finish, call "

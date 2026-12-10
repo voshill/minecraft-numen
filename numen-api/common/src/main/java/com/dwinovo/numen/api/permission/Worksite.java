@@ -25,6 +25,8 @@ public record Worksite(String id, String dimension, int firstLayer, int lastLaye
     public record ExcavationStatus(boolean active, String dimension, int layer, int lastLayer, boolean finished,
                          List<ExcavationRow> rows, String message) {}
 
+    public record ExcavationBatch(int layer, int next, boolean complete, List<BlockPos> blocks) {}
+
     public Worksite {
         Map<Integer, List<ExcavationSpan>> copy = new HashMap<>();
         rows.forEach((z, spans) -> copy.put(z, List.copyOf(spans)));
@@ -102,6 +104,43 @@ public record Worksite(String id, String dimension, int firstLayer, int lastLaye
             return Verdict.deny("worksite: do not replace trees or functional blocks");
         }
         return null;
+    }
+
+    /** 只返回当前层实际剩余的地形;每页至多读取512格,不会为了空地创建行走目标。 */
+    public ExcavationBatch batch(net.minecraft.world.level.BlockGetter view,
+                                 java.util.function.Predicate<BlockPos> loaded, int part, int parts, int cursor) {
+        if (parts < 1 || parts > 3 || part < 1 || part > parts || cursor < 0)
+            throw new IllegalArgumentException("part must be 1..parts, parts 1..3, cursor nonnegative");
+        int total = rows.values().stream().flatMap(List::stream).mapToInt(p -> p.max() - p.min() + 1).sum();
+        int start = (int) ((long) total * (part - 1) / parts), end = (int) ((long) total * part / parts);
+        int offset = start + Math.min(cursor, end - start), walked = 0, next = offset;
+        List<BlockPos> blocks = new ArrayList<>();
+        outer: for (ExcavationRow row : status("").rows()) {
+            for (ExcavationSpan span : row.spans()) {
+                for (int x = span.min(); x <= span.max(); x++, walked++) {
+                    if (walked < offset) continue;
+                    if (walked >= end || next - offset >= 512 || blocks.size() >= 32) break outer;
+                    BlockPos p = new BlockPos(x, layer, row.z());
+                    if (!loaded.test(p)) throw new IllegalArgumentException("worksite: target chunk unloaded; do not infer an empty sector");
+                    if (layer >= lastLayer && editable(p, view.getBlockState(p))) blocks.add(p);
+                    next = walked + 1;
+                }
+            }
+        }
+        return new ExcavationBatch(layer, next - start, next >= end, List.copyOf(blocks));
+    }
+
+    /** 临时路面只能高出真实地形两格;已有垫块不再充当无限向上/向外搭路的支撑。 */
+    public boolean lowScaffold(BlockPos p, net.minecraft.world.level.BlockGetter view, PlacedBlocks placed) {
+        for (int dy = 1; dy <= 2; dy++) {
+            BlockPos below = p.below(dy);
+            BlockState state = view.getBlockState(below);
+            PlacedBlocks.Placer by = placed == null ? null : placed.placerIn(view, below);
+            if ((by == null || by.way() != PlacedBlocks.Way.PATH)
+                    && terrain.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString())
+                    && !state.getCollisionShape(view, below).isEmpty()) return true;
+        }
+        return false;
     }
 
     /** 只在真实动手前看主手;规划期尚未自动换工具,不能拿旧主手误判。 */

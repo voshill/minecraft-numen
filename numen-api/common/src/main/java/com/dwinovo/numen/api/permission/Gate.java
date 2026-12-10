@@ -91,6 +91,12 @@ public final class Gate {
             var body = level.getServer().getPlayerList().getPlayer(actor.id());
             if (body != null) {
                 if (action.pos().equals(body.blockPosition().below())) return Verdict.deny("worksite: move off the block before removing your footing");
+                for (var other : level.getServer().getPlayerList().getPlayers()) {
+                    if (other instanceof com.dwinovo.numen.api.entity.NumenPlayer teammate
+                            && actor.owner() != null && actor.owner().equals(teammate.getOwnerUuid())
+                            && teammate.level() == level && action.pos().equals(teammate.blockPosition().below()))
+                        return Verdict.deny("worksite: do not remove a teammate footing; let that body move first");
+                }
                 Verdict tool = worksite.tool(action, body.getMainHandItem());
                 if (tool != null) return tool;
             }
@@ -122,6 +128,9 @@ public final class Gate {
                     && actor.owner() != null && actor.owner().equals(placer.owner());
             Verdict limit = worksite.judge(action, dimension, scaffold);
             if (limit != null) return limit;
+            if (action.kind() == com.dwinovo.numen.permission.Verb.PLACE
+                    && !worksite.lowScaffold(action.pos(), facts.view(), placed))
+                return Verdict.deny("worksite: no elevated bridge/tower over empty terrain; use actual work targets and a ground route");
         }
         return policy.judge(new ActView(action, facts), hit -> granted.stream().anyMatch(g -> g.covers(action, hit)));
     }
