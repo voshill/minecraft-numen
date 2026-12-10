@@ -28,6 +28,16 @@ class SharedWorldTest {
         assertEquals(Verdict.Kind.DENY, policy.judge(other(Verb.ATTACK), Policy.NO_GRANTS).kind());
     }
 
+    @Test void sharedSuppliesCanBeHandedOverWithoutFactoryDropConsent() {
+        var shared = Layers.sharedWorld(Mode.ASK, FactoryRules.hard(), RuleSet.EMPTY, FactoryRules.layer());
+        assertEquals(Verdict.Kind.ALLOW, shared.judge(other(Verb.DROP), Policy.NO_GRANTS).kind());
+        var privatePolicy = Layers.policy(Mode.ASK, FactoryRules.hard(), RuleSet.EMPTY, FactoryRules.layer());
+        assertEquals(Verdict.Kind.ASK, privatePolicy.judge(other(Verb.DROP), Policy.NO_GRANTS).kind());
+        var explicitlyDenied = new RuleSet(List.of(Groups.parse("drop(*)")), List.of(), List.of());
+        var denied = Layers.sharedWorld(Mode.ASK, FactoryRules.hard(), explicitlyDenied, FactoryRules.layer());
+        assertEquals(Verdict.Kind.DENY, denied.judge(other(Verb.DROP), Policy.NO_GRANTS).kind());
+    }
+
     @Test void privatePolicyKeepsOwnershipProtection() {
         var policy = Layers.policy(Mode.ASK, FactoryRules.hard(), RuleSet.EMPTY, FactoryRules.layer());
         assertEquals(Verdict.Kind.DENY, policy.judge(other(Verb.TAKE), Policy.NO_GRANTS).kind());

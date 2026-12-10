@@ -29,7 +29,7 @@ public final class Layers {
     /** 公共协作服的方块与容器不区分玩家归属;实体、攻击和指令仍按原有规则。 */
     public static Policy sharedWorld(Mode mode, List<Rule> hard, RuleSet owner, RuleSet factory) {
         List<Rule> allows = java.util.stream.Stream.concat(
-                java.util.stream.Stream.of("break(*)", "place(*)", "use_block(*)", "take(*)").map(Groups::parse),
+                java.util.stream.Stream.of("break(*)", "place(*)", "use_block(*)", "take(*)", "drop(*)").map(Groups::parse),
                 owner.allow().stream()).toList();
         return policy(mode, nonBlock(hard),
                 new RuleSet(nonBlock(owner.deny()),
